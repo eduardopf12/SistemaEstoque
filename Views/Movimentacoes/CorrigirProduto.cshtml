@@ -1,0 +1,39 @@
+@using Estoque.Models
+@model Movimentacao
+@{
+    ViewData["Title"] = "Corrigir produto";
+    var produtos = (IReadOnlyList<ProdutoSaldo>)ViewBag.Produtos;
+    var retorno = ViewBag.RetornoLista as string;
+}
+
+<header class="studio-page-heading">
+    <div>
+        <h1>Corrigir produto</h1>
+        <p>Movimentação #@Model.Id · Patrimônio @Model.Patrimonio</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Id" asp-route-retorno="@retorno" class="btn btn-outline-secondary">Voltar aos detalhes</a>
+</header>
+
+<section class="studio-panel">
+    <form asp-action="CorrigirProduto" asp-route-id="@Model.Id" method="post" class="p-3 p-md-4">
+        <input type="hidden" name="produtoAtualId" value="@Model.ProdutoId" />
+        <input type="hidden" name="retorno" value="@retorno" />
+        <p>Produto atual <strong>@Model.Produto?.Nome</strong></p>
+        <div class="mb-3">
+            <label for="novoProdutoId" class="form-label">Produto correto</label>
+            <select id="novoProdutoId" name="novoProdutoId" class="form-select" required>
+                <option value="">Selecione um produto</option>
+                @foreach (var produto in produtos)
+                {
+                    <option value="@produto.Id">@produto.Nome (#@produto.Id) · Saldo @produto.Estoque</option>
+                }
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="motivo" class="form-label">Motivo da correção</label>
+            <textarea id="motivo" name="motivo" class="form-control" maxlength="500" rows="3" required></textarea>
+        </div>
+        <p class="form-text">O sistema recalcula os saldos dos dois produtos e registra a correção na auditoria.</p>
+        <button type="submit" class="btn btn-primary">Salvar correção</button>
+    </form>
+</section>

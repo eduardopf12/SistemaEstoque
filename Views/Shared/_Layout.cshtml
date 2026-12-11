@@ -1,163 +1,165 @@
-﻿<!DOCTYPE html>
+@{
+    var currentController = ViewContext.RouteData.Values["controller"] as string;
+    var currentAction = ViewContext.RouteData.Values["action"] as string;
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var nome = User.Identity?.Name ?? "Conta";
+    var inicial = nome.Trim().FirstOrDefault();
+    var emTermos = (currentController == "Operacoes" && currentAction == "TermosEquipamentos") ||
+        (currentController == "Movimentacoes" && currentAction is "TermoEquipamentos" or "HistoricoTermos");
+    var emOperacoes = currentController == "Operacoes" || emTermos;
+    var emEstoque = (currentController is "Produtos" or "Movimentacoes") && !emTermos;
+    var emAdministracao = currentController is "Account" or "Auditorias" or "Backup" or "Administracao";
+    var secao = currentController switch
+    {
+        "Dashboard" => "Visão geral",
+        "Produtos" => currentAction == "Buscar" ? "Buscar no estoque" : "Produtos",
+        "Movimentacoes" when emTermos => "Termos de entrada e saída",
+        "Movimentacoes" => "Movimentações",
+        "Account" => "Usuários",
+        "Auditorias" => "Auditoria",
+        "Backup" => "Backups",
+        "Administracao" => currentAction == "Diagnostico" ? "Diagnóstico" : "Revisão de acessos",
+        "Operacoes" => "Operações",
+        "Atualizacoes" => "Atualizações",
+        _ => ViewData["Title"] as string ?? "Estoque"
+    };
+}
+<!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Estoque</title>
+    <title>@(ViewData["Title"] ?? "Sistema de Estoque") · Estoque</title>
+    <script>
+        try {
+            const salvo = localStorage.getItem("theme");
+            if (salvo === "edocs") document.documentElement.dataset.appTheme = "edocs";
+            if (salvo === "dark") {
+                document.documentElement.classList.add("dark-mode");
+                document.documentElement.setAttribute("data-bs-theme", "dark");
+            }
+        } catch {
+            // O tema padrão funciona quando o armazenamento está bloqueado.
+        }
+    </script>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/workspace.css" asp-append-version="true" />
 </head>
-<body class="@RenderSection("BodyClass", required: false)">
+<body class="studio-body @ViewData["BodyClass"] @(autenticado ? "studio-auth" : "")">
+    <a class="skip-link visually-hidden-focusable" href="#conteudo">Ir para o conteúdo</a>
+    @if (autenticado)
+    {
+        <aside class="offcanvas-lg offcanvas-start studio-sidebar" tabindex="-1" id="studioNav" aria-label="Navegação principal">
+            <div class="studio-sidebar-inner">
+                <div class="studio-sidebar-brand">
+                    <a class="studio-brand" asp-controller="Dashboard" asp-action="Index">
+                        <span class="studio-mark" aria-hidden="true"><i></i><i></i><i></i></span>Estoque
+                    </a>
+                    <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#studioNav" aria-label="Fechar menu"></button>
+                </div>
+                <nav class="studio-nav" aria-label="Navegação do estoque">
+                    <a asp-controller="Dashboard" asp-action="Index" aria-current="@(currentController == "Dashboard" ? "page" : null)"><span class="studio-icon icon-grid" aria-hidden="true"></span>Visão geral</a>
 
+                    <details class="studio-nav-group" name="estoque-menu" data-atual="@emEstoque.ToString().ToLowerInvariant()" open="@emEstoque">
+                        <summary><span class="studio-icon icon-box" aria-hidden="true"></span>Estoque</summary>
+                        <div class="studio-nav-links">
+                            <a asp-controller="Produtos" asp-action="Index" aria-current="@(currentController == "Produtos" && currentAction != "Buscar" ? "page" : null)">Produtos</a>
+                            <a asp-controller="Movimentacoes" asp-action="Index" aria-current="@(currentController == "Movimentacoes" && !emTermos ? "page" : null)">Movimentações</a>
+                        </div>
+                    </details>
 
-    <!-- ================= NAVBAR ================= -->
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-            <div class="container-fluid">
+                    <details class="studio-nav-group" name="estoque-menu" data-atual="@emOperacoes.ToString().ToLowerInvariant()" open="@emOperacoes">
 
-                <!-- LOGO -->
-                <a class="navbar-brand fw-bold" asp-controller="Dashboard" asp-action="Index">
-                    📦 Estoque
-                </a>
+                        <summary><span class="studio-icon icon-exchange" aria-hidden="true">⇄</span>Operações</summary>
+                        <div class="studio-nav-links">
+                            <a asp-controller="Operacoes" asp-action="TermosEquipamentos" aria-current="@(emTermos ? "page" : null)">Termos de entrada e saída</a>
+                            <a asp-controller="Operacoes" asp-action="Garantias" aria-current="@(currentController == "Operacoes" && currentAction == "Garantias" ? "page" : null)">Garantias</a>
+                            <a asp-controller="Operacoes" asp-action="Pendencias" aria-current="@(currentController == "Operacoes" && currentAction == "Pendencias" ? "page" : null)">Pendências</a>
+                            <a asp-controller="Operacoes" asp-action="Inventario" aria-current="@(currentController == "Operacoes" && currentAction is "Inventario" or "Conferencia" ? "page" : null)">Inventário</a>
+                            <a asp-controller="Operacoes" asp-action="PatrimoniosPorSetor" aria-current="@(currentController == "Operacoes" && currentAction is "PatrimoniosPorSetor" or "Patrimonio" or "DistribuicaoProduto" ? "page" : null)">Localização por unidade</a>
+                            <a asp-controller="Operacoes" asp-action="HistoricoUnidade" aria-current="@(currentController == "Operacoes" && currentAction == "HistoricoUnidade" ? "page" : null)">Histórico por unidade</a>
+                            <a asp-controller="Operacoes" asp-action="Transferencias" aria-current="@(currentController == "Operacoes" && currentAction is "Transferencias" or "EnviarTransferenciaEmLote" ? "page" : null)">Transferências</a>
+                            <a asp-controller="Operacoes" asp-action="Index" aria-current="@(currentController == "Operacoes" && currentAction is "Index" or "PatrimoniosDuplicados" or "Importacao" ? "page" : null)">Todas as operações</a>
+                        </div>
+                    </details>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <div class="collapse navbar-collapse" id="navbarNav">
-
-                    <!-- MENU ESQUERDO -->
-                    <ul class="navbar-nav me-auto">
-                        @if (User.Identity.IsAuthenticated)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
-                                    🏠 Dashboard
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Produtos" asp-action="Index">
-                                    📦 Produtos
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Movimentacoes" asp-action="Index">
-                                    🔄 Movimentações
-                                </a>
-                            </li>
-
-<<<<<<< HEAD
-                          
-
-
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-
-                            @if (User.IsInRole("Admin"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-warning"
-                                       asp-controller="Account"
-                                       asp-action="Index">
-                                        👥 Usuários
-                                    </a>
-                                </li>
-
-                                <li class="nav-item">
-                                    <a class="nav-link text-info"
-                                       asp-controller="Auditorias"
-                                       asp-action="Index">
-                                        📊 Auditoria
-                                    </a>
-                                </li>
-
-                                <li class="nav-item">
-                                    <a class="nav-link text-primary"
-                                       asp-controller="Backup"
-                                       asp-action="Index">
-                                        💾 Backup & Restauração
-                                    </a>
-                                </li>
-                            }
-                        }
-                    </ul>
-
-                    <!-- MENU DIREITO -->
-                    <ul class="navbar-nav ms-auto align-items-center">
-                        @if (User.Identity.IsAuthenticated)
-                        {
-                            <!-- BOTÃO DARK MODE -->
-                            <li class="nav-item me-2">
-                                <button id="toggleTheme"
-                                        class="btn btn-sm btn-outline-light"
-                                        title="Alternar tema">
-                                    🌙
-                                </button>
-                            </li>
-
-                            <li class="nav-item">
-                                <span class="nav-link text-light">
-                                    👤 @User.Identity.Name
-                                </span>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link text-danger"
-                                   asp-controller="Account"
-                                   asp-action="Logout">
-                                    🔓 Sair
-                                </a>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link"
-                                   asp-controller="Account"
-                                   asp-action="Login">
-                                    🔑 Login
-                                </a>
-                            </li>
-                        }
-                    </ul>
-
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <details class="studio-nav-group" name="estoque-menu" data-atual="@emAdministracao.ToString().ToLowerInvariant()" open="@emAdministracao">
+                            <summary><span class="studio-icon icon-user" aria-hidden="true"></span>Administração</summary>
+                            <div class="studio-nav-links">
+                                <a asp-controller="Account" asp-action="Index" aria-current="@(currentController == "Account" ? "page" : null)">Usuários</a>
+                                <a asp-controller="Auditorias" asp-action="Index" aria-current="@(currentController == "Auditorias" ? "page" : null)">Auditoria</a>
+                                <a asp-controller="Administracao" asp-action="RevisaoAcessos" aria-current="@(currentController == "Administracao" && currentAction == "RevisaoAcessos" ? "page" : null)">Revisão de acessos</a>
+                                <a asp-controller="Administracao" asp-action="Diagnostico" aria-current="@(currentController == "Administracao" && currentAction == "Diagnostico" ? "page" : null)">Diagnóstico da instalação</a>
+                                <a asp-controller="Backup" asp-action="Index" aria-current="@(currentController == "Backup" ? "page" : null)">Backups</a>
+                            </div>
+                        </details>
+                    }
+                </nav>
+                <div class="studio-account">
+                    <span class="studio-avatar" aria-hidden="true">@(inicial == default ? "E" : char.ToUpperInvariant(inicial).ToString())</span>
+                    <a asp-controller="Account" asp-action="MinhaConta" class="studio-account-name" title="Minha conta">@nome</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="studio-icon-button" type="submit" aria-label="Sair" title="Sair">↪</button>
+                    </form>
                 </div>
             </div>
-        </nav>
-    </header>
-    <script>
-        (function () {
-            const theme = localStorage.getItem('theme');
-            if (theme === 'dark') {
-                document.documentElement.classList.add('dark-mode');
-                document.body?.classList.add('dark-mode');
-            }
-        })();
-    </script>
-
-    <!-- ================= CONTEÚDO ================= -->
-    <div class="container mt-4">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <!-- ================= FOOTER ================= -->
-    <footer class="footer text-muted mt-5">
-        <div class="container text-center">
-            &copy; @DateTime.Now.Year - Sistema de Estoque
+        </aside>
+    }
+    <div class="studio-workspace">
+        @if (autenticado)
+        {
+            <header class="studio-topbar">
+                <div class="studio-context">
+                    <button class="studio-icon-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#studioNav" aria-controls="studioNav" aria-label="Abrir menu"><span class="studio-icon icon-menu" aria-hidden="true"></span></button>
+                    <span>@secao</span>
+                </div>
+                <div class="studio-toolbar">
+                    <form class="studio-search" asp-controller="Produtos" asp-action="Buscar" method="get" role="search">
+                        <span class="studio-icon icon-search" aria-hidden="true"></span>
+                        <input type="search" name="termo" maxlength="120" required placeholder="Buscar produto ou patrimônio" aria-label="Buscar produto ou patrimônio" />
+                    </form>
+                    <a class="studio-icon-button studio-search-mobile" asp-controller="Produtos" asp-action="Buscar" aria-label="Buscar no estoque"><span class="studio-icon icon-search" aria-hidden="true"></span></a>
+                    @if (Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Aprovar) ||
+                         Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Receber))
+                    {
+                        <a class="studio-icon-button studio-notificacoes" asp-controller="Operacoes" asp-action="Pendencias"
+                           id="indicadorPendencias" data-resumo-url="@Url.Action("ResumoNotificacoes", "Operacoes")"
+                           title="Notificações de pendências" aria-label="Notificações de pendências">
+                            <span class="studio-sino" aria-hidden="true"></span><span class="studio-notificacao-contador" aria-hidden="true" hidden></span>
+                        </a>
+                        <span id="statusNotificacoes" class="visually-hidden" role="status" aria-atomic="true"></span>
+                    }
+                    <div class="dropdown">
+                        <button id="toggleTheme" class="studio-icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tema de cores" title="Tema de cores">
+                            <span aria-hidden="true">◐</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end studio-theme-menu" aria-labelledby="toggleTheme">
+                            <li><button type="button" class="dropdown-item" data-tema="light">Claro</button></li>
+                            <li><button type="button" class="dropdown-item" data-tema="dark">Escuro</button></li>
+                            <li><button type="button" class="dropdown-item" data-tema="edocs">E-Docs</button></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+        }
+        <div class="studio-content">
+            <main id="conteudo" class="app-main" tabindex="-1">@RenderBody()</main>
         </div>
-    </footer>
-
+        @if (autenticado)
+        {
+            <footer class="studio-footer">Sistema de Estoque · @DateTime.Now.Year</footer>
+        }
+    </div>
     <!-- ================= TOAST ================= -->
     <div class="toast-container position-fixed top-0 end-0 p-3">
         <div id="appToast" class="toast" role="alert">
             <div class="toast-header text-white">
                 <strong class="me-auto">Sistema</strong>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Fechar"></button>
             </div>
             <div class="toast-body"></div>
         </div>
@@ -174,29 +176,50 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/estado-lista.js" asp-append-version="true" defer></script>
+    <script src="~/js/notificacoes-pendencias.js" asp-append-version="true" defer></script>
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            /* ===== DARK MODE ===== */
-            const body = document.body;
-            const themeBtn = document.getElementById("toggleTheme");
+            const root = document.documentElement;
+            const botaoTema = document.getElementById("toggleTheme");
+            const opcoesTema = document.querySelectorAll(".studio-theme-menu [data-tema]");
 
-            if (localStorage.getItem("theme") === "dark") {
-                body.classList.add("dark-mode");
-                themeBtn.innerText = "☀️";
+            function aplicarTema(tema) {
+                const escuro = tema === "dark";
+                root.classList.toggle("dark-mode", escuro);
+                document.body.classList.toggle("dark-mode", escuro);
+                root.dataset.bsTheme = escuro ? "dark" : "light";
+                root.dataset.appTheme = tema;
+                for (const opcao of opcoesTema) {
+                    const atual = opcao.dataset.tema === tema;
+                    opcao.classList.toggle("active", atual);
+                    opcao.setAttribute("aria-pressed", String(atual));
+                    if (atual) {
+                        const texto = "Tema de cores: " + opcao.textContent.trim();
+                        botaoTema.setAttribute("aria-label", texto);
+                        botaoTema.title = texto;
+                    }
+                }
             }
 
-            themeBtn.addEventListener("click", function () {
-                body.classList.toggle("dark-mode");
+            aplicarTema(root.dataset.appTheme ?? (root.classList.contains("dark-mode") ? "dark" : "light"));
+            for (const opcao of opcoesTema) {
+                opcao.addEventListener("click", () => {
+                    aplicarTema(opcao.dataset.tema);
+                    try {
+                        localStorage.setItem("theme", opcao.dataset.tema);
+                    } catch {
+                        // A mudança continua disponível na página atual.
+                    }
+                });
+            }
 
-                if (body.classList.contains("dark-mode")) {
-                    localStorage.setItem("theme", "dark");
-                    themeBtn.innerText = "☀️";
-                } else {
-                    localStorage.setItem("theme", "light");
-                    themeBtn.innerText = "🌙";
-                }
+            document.querySelectorAll('.app-table-scroll [data-bs-toggle="dropdown"]').forEach(toggle => {
+                bootstrap.Dropdown.getOrCreateInstance(toggle, {
+                    popperConfig: config => ({ ...config, strategy: "fixed" })
+                });
             });
 
             /* ===== TOAST ===== */
@@ -216,7 +239,7 @@
             };
 
             /* ===== LOADER AO SALVAR ===== */
-            document.querySelectorAll("form").forEach(form => {
+            document.querySelectorAll("form[method=post]:not([data-download])").forEach(form => {
                 form.addEventListener("submit", () => {
                     document.getElementById("globalLoader").classList.remove("d-none");
                 });
@@ -226,8 +249,8 @@
             document.addEventListener("keydown", function (e) {
                 if (e.ctrlKey && e.key === "s") {
                     e.preventDefault();
-                    const form = document.querySelector("form");
-                    if (form) form.submit();
+                    const form = document.querySelector("main form");
+                    if (form) form.requestSubmit();
                 }
             });
 
@@ -238,37 +261,18 @@
             .forEach(el => new bootstrap.Tooltip(el));
     </script>
 
-    <script>
-        const ultimaPagina = localStorage.getItem("ultimaPagina");
-
-        if (ultimaPagina && ultimaPagina !== window.location.pathname) {
-            // opcional: só redirecionar ao entrar no sistema
-            console.log("Última página:", ultimaPagina);
-        }
-    </script>
-
-<<<<<<< HEAD
-    @if (User.Identity.IsAuthenticated && TempData["ToastSuccess"] != null)
+@if (User.Identity?.IsAuthenticated == true && TempData["ToastSuccess"] != null)
     {
-        <script>showToast("@TempData["ToastSuccess"]","success");</script>
+        <script>document.addEventListener("DOMContentLoaded", () => showToast("@TempData["ToastSuccess"]","success"));</script>
     }
 
-    @if (User.Identity.IsAuthenticated && TempData["ToastError"] != null)
-=======
-    @if (TempData["ToastSuccess"] != null)
+    @if (User.Identity?.IsAuthenticated == true && TempData["ToastError"] != null)
     {
-        <script>showToast("@TempData["ToastSuccess"]","success");</script>
-    }
-    @if (TempData["ToastError"] != null)
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-    {
-        <script>showToast("@TempData["ToastError"]","error");</script>
+        <script>document.addEventListener("DOMContentLoaded", () => showToast("@TempData["ToastError"]","error"));</script>
     }
 
-<<<<<<< HEAD
 
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
+    <script src="~/js/locais-sejus.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 
 </body>

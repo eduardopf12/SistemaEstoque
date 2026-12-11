@@ -1,0 +1,55 @@
+@model Estoque.Models.PreviaImportacao
+@{ ViewData["Title"] = "Importação de produtos"; }
+
+<header class="studio-page-heading"><div><h1>Importação de produtos</h1><p>Preencha o modelo, revise os registros e confirme a importação.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Operações</a></header>
+<partial name="_Mensagem" />
+<form asp-action="AnalisarPlanilha" method="post" enctype="multipart/form-data" class="card card-body mb-4">
+    <label for="arquivo" class="form-label">Planilha .xlsx</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="file" name="arquivo" id="arquivo" class="form-control w-auto flex-grow-1" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        <button type="submit" class="btn btn-primary">Gerar prévia</button>
+        <a asp-action="PlanilhaModelo" class="btn btn-outline-primary">Baixar modelo</a>
+    </div>
+    <p class="form-text mb-0">Até 200 produtos ou 2 MB. Deixe o ID em branco para cadastrar. Use o ID do produto para atualizar seus dados. A importação não altera o saldo.</p>
+</form>
+@if (Model != null)
+{
+    @if (Model.Erros.Count > 0)
+    {
+        <section class="alert alert-danger" role="alert">
+            <h2 class="h6">Corrija a planilha antes de continuar</h2>
+            <ul class="mb-0">@foreach (var erro in Model.Erros) { <li>@erro</li> }</ul>
+        </section>
+    }
+    @if (Model.Linhas.Count > 0)
+    {
+        <section class="studio-panel">
+            <div class="studio-panel-heading"><h2>Prévia da importação</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Linha</th><th>Ação</th><th>Nome</th><th>Descrição</th><th>Estoque mínimo</th><th>Patrimônio</th></tr></thead>
+                    <tbody>
+                        @foreach (var linha in Model.Linhas)
+                        {
+                            <tr>
+                                <td>@linha.Linha</td><td>@(linha.Id is { } id ? $"Atualizar #{id}" : "Cadastrar")</td>
+                                <td>@linha.Dados.Nome @if (linha.Anterior is { } anterior && anterior.Nome != linha.Dados.Nome) { <small class="text-muted d-block">Antes: @anterior.Nome</small> }</td>
+                                <td>@(linha.Dados.Descricao ?? "—") @if (linha.Anterior is { } desc && desc.Descricao != linha.Dados.Descricao) { <small class="text-muted d-block">Antes: @(desc.Descricao ?? "—")</small> }</td>
+                                <td>@linha.Dados.Minimo @if (linha.Anterior is { } minimo && minimo.Minimo != linha.Dados.Minimo) { <small class="text-muted d-block">Antes: @minimo.Minimo</small> }</td>
+                                <td>@(linha.Dados.Patrimonio ?? "—") @if (linha.Anterior is { } pat && pat.Patrimonio != linha.Dados.Patrimonio) { <small class="text-muted d-block">Antes: @(pat.Patrimonio ?? "—")</small> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Erros.Count == 0)
+            {
+                <form asp-action="AplicarImportacao" method="post" class="studio-panel-footer d-flex flex-wrap align-items-center gap-3">
+                    <input type="hidden" name="token" value="@Model.Token" />
+                    <button class="btn btn-primary" type="submit">Confirmar @Model.Linhas.Count cadastros ou atualizações</button>
+                    <small class="text-muted">A prévia expira em 15 minutos.</small>
+                </form>
+            }
+        </section>
+    }
+}

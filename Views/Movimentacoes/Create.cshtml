@@ -1,11 +1,10 @@
-﻿@model Estoque.Models.Movimentacao
+@model Estoque.Models.Movimentacao
 
 <!-- TÍTULO -->
 <div class="mb-4">
     <h2 class="fw-bold">➕ Nova Movimentação</h2>
     <span class="text-muted">Registrar entrada ou saída de produtos no estoque</span>
 </div>
-<<<<<<< HEAD
 @if (ViewBag.UsandoUltima != true)
 
 {
@@ -31,25 +30,18 @@
     </div>
 
 }
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
 
 <!-- CARD DO FORMULÁRIO -->
 <div class="row justify-content-center">
     <div class="col-md-6">
 
         <div class="card border-0 shadow-sm">
-<<<<<<< HEAD
             <div class="card-header fw-bold">
 
-=======
-            <div class="card-header bg-white fw-bold">
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
                 📦 Dados da Movimentação
             </div>
 
             <div class="card-body">
-<<<<<<< HEAD
                 @if (ViewBag.UsandoUltima == true)
                 {
                     @if (ViewBag.UsandoUltima == true)
@@ -70,9 +62,8 @@
 
                 }
 
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                <form asp-action="Create" method="post" enctype="multipart/form-data" id="movimentacaoForm"
+                      data-saldo-url="@Url.Action("ObterQuantidadeDisponivel")">
                     @Html.AntiForgeryToken()
 
                     <!-- PRODUTO -->
@@ -94,17 +85,6 @@
 
                         <span asp-validation-for="ProdutoId" class="text-danger"></span>
                     </div>
-<<<<<<< HEAD
-                    <!-- ESTOQUE DISPONÍVEL -->
-                    <div class="mb-3">
-                        <div id="estoqueInfo" class="alert alert-secondary py-2 d-none">
-                            📊 <strong>Disponível em estoque:</strong>
-                            <span id="estoqueQuantidade">0</span> item(ns)
-                        </div>
-                    </div>
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-
                     <!-- FOTO DO PRODUTO -->
                     <div class="mb-4">
                         <label class="form-label fw-semibold">Foto da Movimentação (opcional)</label>
@@ -134,64 +114,36 @@
                         <span asp-validation-for="Tipo" class="text-danger"></span>
                     </div>
 
-<<<<<<< HEAD
-                    <!-- QUANTIDADE (FIXA) -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Quantidade</label>
-                        <input type="text"
-                               class="form-control"
-                               value="1"
-                               readonly />
-                        <input type="hidden" asp-for="Quantidade" value="1" />
-                    </div>
-
-                    <!-- UNIDADE (FIXA) -->
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Unidade</label>
-                        <input type="text"
-                               class="form-control"
-                               value="1"
-                               readonly />
-                        <input type="hidden" asp-for="Unidade" value="UN" />
-                    </div>
-
-
-=======
-                    <!-- QUANTIDADE -->
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Quantidade</label>
-                        <input asp-for="Quantidade"
-                               type="number"
-                               class="form-control"
-                               placeholder="Informe a quantidade" />
+                        <label asp-for="Quantidade" class="form-label">Quantidade</label>
+                        <input asp-for="Quantidade" type="number" min="1" max="2147483647" step="1" class="form-control" required />
                         <span asp-validation-for="Quantidade" class="text-danger"></span>
                     </div>
 
-                    <!-- UNIDADE -->
+                    <div id="estoqueInfo" class="alert alert-secondary d-none" role="status" aria-atomic="true"></div>
+
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Unidade</label>
-                        <input asp-for="Unidade"
-                               type="text"
-                               class="form-control"
-                               placeholder="Ex: kg, litro, unidade" />
-                        <span asp-validation-for="Unidade" class="text-danger"></span>
+                        <label for="unidadeExibida" class="form-label">Unidade</label>
+                        <input id="unidadeExibida" type="text" class="form-control" value="@(Model.Unidade ?? "UN")" readonly />
+                        <input type="hidden" asp-for="Unidade" />
                     </div>
 
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
                     <!-- SETOR RESPONSÁVEL -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Setor Responsável</label>
+                        <label asp-for="Setor" class="form-label fw-semibold">Unidade ou setor responsável</label>
                         <input asp-for="Setor"
                                type="text"
                                class="form-control"
-                               placeholder="Informe o setor responsável" />
+                               placeholder="Digite a unidade ou setor" />
+                        <div class="form-text">Se o local não estiver na lista, digite o nome completo.</div>
+                        <partial name="_LocaisSejus" model=' "Setor" ' />
                         <span asp-validation-for="Setor" class="text-danger"></span>
                     </div>
 
                     <!-- PATRIMÔNIO -->
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Patrimônio (opcional)</label>
-                        <input asp-for="Patrimonio"
+                        <label for="Patrimonio" class="form-label">Patrimônio (opcional)</label>
+                        <input id="Patrimonio" name="Patrimonio" value="@Model.Patrimonio"
                                type="text"
                                class="form-control"
                                placeholder="Número do patrimônio" />
@@ -204,7 +156,7 @@
                             ⬅️ Voltar
                         </a>
 
-                        <button type="submit" class="btn btn-success shadow-sm">
+                        <button type="submit" id="salvarMovimentacao" class="btn btn-primary shadow-sm">
                             💾 Salvar Movimentação
                         </button>
                     </div>
@@ -235,10 +187,7 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-<<<<<<< HEAD
         const produtoSelect = document.getElementById("produtoSelect");
-        const estoqueInfo = document.getElementById("estoqueInfo");
-        const estoqueQuantidade = document.getElementById("estoqueQuantidade");
         const previewImagem = document.getElementById("previewImagem");
 
         /* FOTO UPLOAD */
@@ -247,20 +196,11 @@
             if (file) {
                 previewImagem.src = URL.createObjectURL(file);
                 previewImagem.style.display = "block";
-=======
-        function previewFoto(event) {
-            const img = document.getElementById("previewImagem");
-            const file = event.target.files[0];
-            if (file) {
-                img.src = URL.createObjectURL(file);
-                img.style.display = "block";
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
             }
         }
 
         function abrirModal(src) {
             document.getElementById("fotoModalImg").src = src;
-<<<<<<< HEAD
             new bootstrap.Modal(document.getElementById("fotoModal")).show();
         }
 
@@ -277,61 +217,25 @@
             }
         }
 
-        /* QUANTIDADE DISPONÍVEL */
-        async function atualizarQuantidadeDisponivel() {
-            const produtoId = produtoSelect.value;
-
-            if (!produtoId) {
-                estoqueInfo.classList.add("d-none");
-                return;
-            }
-
+        document.getElementById("Patrimonio").addEventListener("change", async event => {
+            const campo = event.target;
+            const codigo = campo.value.trim();
+            if (!codigo) return;
             try {
-                const response = await fetch(`/Movimentacoes/ObterQuantidadeDisponivel?produtoId=${produtoId}`);
-                const quantidade = await response.json();
-
-                estoqueQuantidade.innerText = quantidade;
-                estoqueInfo.classList.remove("d-none");
-
-                estoqueInfo.classList.remove("alert-danger", "alert-secondary");
-                estoqueInfo.classList.add(quantidade === 0 ? "alert-danger" : "alert-secondary");
+                const url = new URL('@Url.Action("ProdutoDoPatrimonio")', location.href);
+                url.searchParams.set("patrimonio", codigo);
+                const resposta = await fetch(url);
+                if (!resposta.ok || campo.value.trim() !== codigo) return;
+                const item = await resposta.json();
+                if (campo.value.trim() !== codigo) return;
+                produtoSelect.value = String(item.produtoId);
+                produtoSelect.dispatchEvent(new Event("change"));
             } catch {
-                estoqueInfo.classList.add("d-none");
-            }
-        }
-
-        /* EVENTOS */
-        produtoSelect.addEventListener("change", () => {
-            atualizarImagemProduto();
-            atualizarQuantidadeDisponivel();
-        });
-
-        /* REUTILIZAR ÚLTIMA */
-        window.addEventListener("DOMContentLoaded", () => {
-            if (produtoSelect.value) {
-                atualizarImagemProduto();
-                atualizarQuantidadeDisponivel();
-=======
-            new bootstrap.Modal(document.getElementById('fotoModal')).show();
-        }
-
-            document.getElementById("produtoSelect").addEventListener("change", function () {
-            const option = this.options[this.selectedIndex];
-            const foto = option.getAttribute("data-foto");
-            const img = document.getElementById("previewImagem");
-
-            if (foto) {
-                img.src = `/uploads/produtos/${foto}`;
-                img.style.display = "block";
-            } else {
-                img.style.display = "none";
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
+                // O código continua no formulário para seleção manual do produto.
             }
         });
+        produtoSelect.addEventListener("change", atualizarImagemProduto);
+        atualizarImagemProduto();
     </script>
+    <script src="~/js/movimentacao-saldo.js" asp-append-version="true"></script>
 }
-
-<<<<<<< HEAD
-
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a

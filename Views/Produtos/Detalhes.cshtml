@@ -1,0 +1,141 @@
+@using Estoque.Models
+@model Produto
+@{
+    ViewData["Title"] = Model.Nome;
+    var movimentos = ViewBag.UltimasMovimentacoes as IReadOnlyList<Movimentacao> ?? Array.Empty<Movimentacao>();
+    var patrimonios = ViewBag.PatrimoniosEmEstoque as IReadOnlyList<PatrimonioEmEstoque> ?? Array.Empty<PatrimonioEmEstoque>();
+    var foto = string.IsNullOrWhiteSpace(Model.Foto) ? null : System.IO.Path.GetFileName(Model.Foto);
+    var fotoUrl = string.IsNullOrWhiteSpace(foto) ? null : Url.Content("~/uploads/produtos/" + Uri.EscapeDataString(foto));
+    var minimo = Math.Max(0L, (long)Model.EstoqueMinimo - Model.Estoque);
+    var situacao = Model.Estoque <= 0 ? "Sem estoque" : Model.Estoque <= Model.EstoqueMinimo ? "Estoque baixo" : "Disponível";
+    var tom = Model.Estoque <= 0 || Model.Estoque <= Model.EstoqueMinimo ? "studio-status-out" : "studio-status-in";
+    var podeGerenciar = PermissoesEstoque.Pode(User, PermissoesEstoque.Movimentar);
+}
+
+<nav class="ficha-voltar" aria-label="Navegação do produto">
+    <a asp-action="Index"><span aria-hidden="true">←</span> Voltar ao catálogo</a>
+</nav>
+
+<section class="produto-ficha-resumo ficha-resumo" aria-labelledby="nome-produto">
+    <div class="produto-ficha-media">
+        @if (fotoUrl != null)
+        {
+            <a href="@fotoUrl" target="_blank" rel="noopener" class="produto-ficha-foto" aria-label="Abrir foto de @Model.Nome em outra aba">
+                <img src="@fotoUrl" alt="Foto de @Model.Nome" />
+                <span aria-hidden="true">Ampliar foto ↗</span>
+            </a>
+        }
+        <div class="produto-ficha-sem-foto" hidden="@(fotoUrl != null)">@(fotoUrl == null ? "Sem foto cadastrada" : "Foto indisponível")</div>
+    </div>
+    <div class="produto-ficha-info">
+        <div class="produto-ficha-situacao"><span class="studio-status @tom">@situacao</span></div>
+        <h1 id="nome-produto" class="ficha-titulo">@Model.Nome</h1>
+
+        <dl class="produto-ficha-saldos">
+            <div><dt>Saldo atual</dt><dd>@Model.Estoque</dd></div>
+            <div><dt>Estoque mínimo</dt><dd>@Model.EstoqueMinimo</dd></div>
+            @if (minimo > 0)
+            {
+                <div><dt>Faltam para o mínimo</dt><dd>@minimo</dd></div>
+            }
+        </dl>
+
+        <div class="produto-ficha-descricao">
+            <h2>Descrição</h2>
+            <p>@(string.IsNullOrWhiteSpace(Model.Descricao) ? "Sem descrição cadastrada." : Model.Descricao)</p>
+            @if (!string.IsNullOrWhiteSpace(Model.Patrimonio))
+            {
+                <p class="produto-ficha-referencia"><span>Patrimônio no cadastro</span>
+                    <a asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@Model.Patrimonio">@Model.Patrimonio</a>
+                </p>
+            }
+        </div>
+
+        @if (podeGerenciar)
+        {
+            <div class="ficha-acoes">
+                <a asp-controller="Movimentacoes" asp-action="Create" asp-route-produtoId="@Model.Id" asp-route-tipo="Entrada" class="btn btn-primary">Registrar entrada</a>
+                @if (Model.Estoque > 0)
+                {
+                    <a asp-controller="Movimentacoes" asp-action="Create" asp-route-produtoId="@Model.Id" asp-route-tipo="Saida" class="btn btn-outline-primary">Registrar saída</a>
+                }
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Editar produto</a>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="mb-3">
+    <a asp-controller="Operacoes" asp-action="DistribuicaoProduto" asp-route-produtoId="@Model.Id" class="btn btn-outline-primary">Ver patrimônios por setor e unidade</a>
+</div>
+<div class="produto-ficha-historico ficha-grade">
+    <section class="studio-panel" aria-labelledby="ficha-movimentacoes">
+        <div class="studio-panel-heading">
+            <h2 id="ficha-movimentacoes">Últimas movimentações</h2>
+            <a asp-controller="Movimentacoes" asp-action="HistoricoPatrimonio" asp-route-produtoId="@Model.Id" class="btn btn-sm btn-outline-secondary">Ver histórico</a>
+        </div>
+        @if (movimentos.Count == 0)
+        {
+            <p class="studio-panel-message">Nenhuma movimentação registrada para este produto.</p>
+        }
+        else
+        {
+            <ul class="patrimonio-timeline list-unstyled mb-0">
+                @foreach (var mov in movimentos)
+                {
+                    var entrada = string.Equals(mov.Tipo, "Entrada", StringComparison.OrdinalIgnoreCase);
+                    var saida = string.Equals(mov.Tipo, "Saida", StringComparison.OrdinalIgnoreCase) || string.Equals(mov.Tipo, "Saída", StringComparison.OrdinalIgnoreCase);
+                    var unidade = mov.Unidade?.Trim();
+                    var rotulo = unidade?.ToUpperInvariant() is null or "" or "1" or "UN" or "UND"
+                        ? (mov.Quantidade == 1 ? "unidade" : "unidades") : unidade;
+                    <li>
+                        <div>
+                            <a asp-controller="Movimentacoes" asp-action="Details" asp-route-id="@mov.Id" class="produto-ficha-lancamento">
+                                <span class="studio-status @(entrada ? "studio-status-in" : saida ? "studio-status-out" : "admin-tag")">@(entrada ? "Entrada" : saida ? "Saída" : mov.Tipo)</span>
+                                <strong>@mov.Quantidade @rotulo</strong>
+                            </a>
+                            <small class="text-body-secondary">@mov.Setor</small>
+                        </div>
+                        <time class="text-muted" datetime="@mov.Data.ToString("s")">@mov.Data.ToString("dd/MM/yyyy HH:mm")</time>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="studio-panel" aria-labelledby="ficha-patrimonios">
+        <div class="studio-panel-heading">
+            <div><h2 id="ficha-patrimonios">Patrimônios em estoque <span class="studio-count">@patrimonios.Count</span></h2><p>Unidades identificadas cuja última movimentação foi uma entrada.</p></div>
+        </div>
+        @if (patrimonios.Count == 0)
+        {
+            <p class="studio-panel-message">Nenhuma unidade identificada no estoque para este produto.</p>
+        }
+        else
+        {
+            <ul class="patrimonio-timeline list-unstyled mb-0">
+                @foreach (var item in patrimonios)
+                {
+                    <li>
+                        <a asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@item.Codigo" class="fw-semibold">@item.Codigo</a>
+                        <time class="text-muted" datetime="@item.Entrada.ToString("s")">@item.Entrada.ToString("dd/MM/yyyy")</time>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        const fotoProduto = document.querySelector(".produto-ficha-foto img");
+        if (fotoProduto) {
+            const mostrarFotoIndisponivel = () => {
+                fotoProduto.closest("a").hidden = true;
+                document.querySelector(".produto-ficha-sem-foto").hidden = false;
+            };
+            fotoProduto.addEventListener("error", mostrarFotoIndisponivel, { once: true });
+            if (fotoProduto.complete && !fotoProduto.naturalWidth) mostrarFotoIndisponivel();
+        }
+    </script>
+}

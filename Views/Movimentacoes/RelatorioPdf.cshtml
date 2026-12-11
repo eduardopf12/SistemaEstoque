@@ -1,88 +1,69 @@
-﻿@model IEnumerable<Estoque.Models.Movimentacao>
-
-<!DOCTYPE html>
-<html>
+@model IReadOnlyList<Estoque.Models.Movimentacao>
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
+    <title>Relatório de movimentações</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            font-size: 12px;
-            margin: 20px;
-        }
-
-        h2 {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 80px; /* espaço maior para o footer */
-        }
-
-        th, td {
-            border: 1px solid #000;
-            padding: 6px;
-            text-align: left;
-        }
-
-        th {
-            background-color: #eee;
-        }
-
-        tr:nth-child(even) {
-            background-color: #f9f9f9;
-        }
-
-        /* Footer fixo para PDF */
-        .footer {
-            width: 100%;
-            position: fixed;
-            bottom: 0;
-            text-align: center;
-            font-size: 10px;
-            color: #555;
-            padding-top: 5px;
-        }
+        body { font: 12px Arial, sans-serif; color: #172d2a; }
+        h1 { font-size: 24px; margin-bottom: 6px; }
+        p { margin: 0 0 16px; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; }
+        th, td { border: 1px solid #dce6e3; padding: 7px; text-align: left; word-wrap: break-word; }
+        th { background: #176b5b; color: white; }
+        tr:nth-child(even) td { background: #f4f7f6; }
+        .data { width: 17%; }
+        .produto { width: 22%; }
+        .setor { width: 18%; }
+        .resumo { color: #526660; }
+        .impressao { margin-bottom: 18px; }
+        @@page { size: A4 landscape; margin: 12mm; }
+        @@media print { .impressao { display: none; } }
     </style>
 </head>
 <body>
-
-    <h2>Relatório de Movimentações</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Produto</th>
-                <th>Tipo</th>
-                <th>Quantidade</th>
-                <th>Unidade</th>
-                <th>Setor Responsável</th>
-                <th>Patrimônio</th>
-                <th>Data</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var m in Model)
-            {
+    @if (ViewData["ModoImpressao"] is true)
+    {
+        <section class="impressao" aria-label="Salvar relatório">
+            <p>Use a opção Salvar como PDF na janela de impressão para baixar o relatório.</p>
+            <button type="button" onclick="window.print()">Imprimir ou salvar como PDF</button>
+        </section>
+    }
+    <h1>Relatório de movimentações</h1>
+    <p class="resumo">@Model.Count registros · Gerado em @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p>
+    @if (Model.Count == 0)
+    {
+        <p>Nenhuma movimentação corresponde aos filtros.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
                 <tr>
-                    <td>@m.Produto?.Nome</td>
-                    <td>@m.Tipo</td>
-                    <td>@m.Quantidade</td>
-                    <td>@m.Unidade</td>
-                    <td>@m.Setor</td>
-                    <td>@(string.IsNullOrEmpty(m.Patrimonio) ? "-" : m.Patrimonio)</td>
-                    <td>@m.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                    <th class="produto">Produto</th><th>Tipo</th><th>Quantidade</th><th>Unidade</th>
+                    <th class="setor">Setor</th><th>Patrimônio</th><th class="data">Data</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-
-    <div class="footer">
-        © 2026 - Sistema de Estoque | Relatório gerado em @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
-    </div>
-
+            </thead>
+            <tbody>
+                @foreach (var mov in Model)
+                {
+                    <tr>
+                        <td>@(mov.Produto?.Nome ?? "Produto indisponível")</td>
+                        <td>@(mov.Tipo == "Saida" ? "Saída" : mov.Tipo)</td>
+                        <td>@mov.Quantidade</td>
+                        <td>@mov.Unidade</td>
+                        <td>@mov.Setor</td>
+                        <td>@(string.IsNullOrEmpty(mov.Patrimonio) ? "—" : mov.Patrimonio)</td>
+                        <td>@mov.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </body>
 </html>

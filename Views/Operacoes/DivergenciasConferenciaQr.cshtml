@@ -1,0 +1,37 @@
+@model Estoque.Models.DivergenciasConferenciaQr
+@{ ViewData["Title"] = "Divergências da conferência QR"; }
+<nav class="ficha-voltar" aria-label="Navegação da conferência QR">
+    <a asp-action="Conferencia" asp-route-id="@Model.ConferenciaId"><span aria-hidden="true">←</span> Voltar à conferência</a>
+</nav>
+<header class="ficha-resumo">
+    <h1 class="ficha-titulo">Divergências da conferência QR</h1>
+    <p class="ficha-subtitulo">@Model.Local · @Model.Encontrados de @Model.Esperados patrimônios esperados foram lidos.</p>
+</header>
+<p class="text-body-secondary">Prévia comparada com a localização registrada. Nenhuma contagem foi gravada.</p>
+<div class="row g-3">
+    @foreach (var grupo in new[] { (Titulo: "Esperados e não lidos", Itens: Model.Ausentes), (Titulo: "Lidos em outro local", Itens: Model.ForaDoLocal) })
+    {
+        <div class="col-md-6">
+            <section class="studio-panel h-100">
+                <div class="studio-panel-heading"><h2>@grupo.Titulo <span class="studio-count">@grupo.Itens.Count</span></h2></div>
+                @if (grupo.Itens.Count == 0) { <p class="studio-panel-message">Nenhum patrimônio.</p> }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var item in grupo.Itens)
+                        {
+                            <li class="list-group-item"><a asp-action="Patrimonio" asp-route-patrimonio="@item.Codigo">@item.Codigo</a> · @item.Produto <small class="d-block text-body-secondary">@item.Setor</small></li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    }
+</div>
+@if (Model.SemLocalizacao.Count > 0)
+{
+    <section class="studio-panel mt-3">
+        <div class="studio-panel-heading"><h2>Lidos sem localização registrada <span class="studio-count">@Model.SemLocalizacao.Count</span></h2></div>
+        <p class="studio-panel-message">@string.Join(", ", Model.SemLocalizacao)</p>
+    </section>
+}

@@ -1,0 +1,48 @@
+@model IReadOnlyList<Estoque.Models.TermoEquipamentosHistoricoItem>
+@{
+    ViewData["Title"] = "Histórico de termos emitidos";
+    int pagina = ViewBag.Pagina;
+    int paginas = ViewBag.Paginas;
+}
+<header class="studio-page-heading">
+    <div><h1>Histórico de termos emitidos</h1><p>Consulte e baixe novamente as autorizações em Word.</p></div>
+    <a asp-controller="Operacoes" asp-action="TermosEquipamentos" class="btn btn-outline-secondary">Voltar aos termos</a>
+</header>
+<form asp-action="HistoricoTermos" method="get" class="studio-panel p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md"><label for="patrimonio" class="form-label">Patrimônio</label><input id="patrimonio" name="patrimonio" class="form-control" maxlength="120" value="@ViewBag.Patrimonio" /></div>
+        <div class="col-md"><label for="responsavel" class="form-label">Responsável</label><input id="responsavel" name="responsavel" class="form-control" maxlength="75" value="@ViewBag.Responsavel" /></div>
+        <div class="col-md"><label for="setor" class="form-label">Setor de acesso</label><input id="setor" name="setor" class="form-control" maxlength="50" value="@ViewBag.Setor" /></div>
+        <div class="col-md"><label for="data" class="form-label">Data de emissão</label><input id="data" name="data" type="date" class="form-control" value="@ViewBag.Data" /></div>
+        <div class="col-md-auto"><button class="btn btn-primary" type="submit">Buscar</button></div>
+    </div>
+</form>
+<section class="studio-panel">
+    @if (Model.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhum termo encontrado.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead><tr><th>Emissão</th><th>Responsável</th><th>Setor</th><th>Patrimônios</th><th>Documento</th></tr></thead>
+                <tbody>
+                @foreach (var termo in Model)
+                {
+                    <tr><td>@termo.EmitidoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@termo.Responsavel</td><td>@termo.Setor</td><td>@termo.Patrimonios</td>
+                        <td><a asp-action="BaixarTermoEmitido" asp-route-id="@termo.Id" class="btn btn-sm btn-outline-primary">Baixar Word</a></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (paginas > 1)
+    {
+        <nav class="p-3 d-flex gap-3 align-items-center" aria-label="Páginas do histórico">
+            @if (pagina > 1) { <a asp-action="HistoricoTermos" asp-route-patrimonio="@ViewBag.Patrimonio" asp-route-responsavel="@ViewBag.Responsavel" asp-route-setor="@ViewBag.Setor" asp-route-data="@ViewBag.Data" asp-route-pagina="@(pagina - 1)">Anterior</a> }
+            <span>Página @pagina de @paginas</span>
+            @if (pagina < paginas) { <a asp-action="HistoricoTermos" asp-route-patrimonio="@ViewBag.Patrimonio" asp-route-responsavel="@ViewBag.Responsavel" asp-route-setor="@ViewBag.Setor" asp-route-data="@ViewBag.Data" asp-route-pagina="@(pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>

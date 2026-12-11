@@ -1,0 +1,16 @@
+@{ ViewData["Title"] = "Operações"; }
+
+<header class="studio-page-heading"><div><h1>Operações de estoque</h1><p>Conferência, transferências, identificação de patrimônio e emissão de termos.</p></div></header>
+<div class="row g-3">
+    <div class="col-md-6 col-xl-4"><a asp-action="TermosEquipamentos" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">▤</span><strong>Termos de entrada e saída</strong><span class="studio-metric-label">Encontre a movimentação e emita a autorização em Word.</span></a></div>
+    <div class="col-md-6 col-xl-4"><a asp-action="Pendencias" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">◷</span><strong>Central de pendências</strong><span class="studio-metric-label">Recebimentos, revisões e itens com estoque baixo.</span></a></div>
+    <div class="col-md-6 col-xl-4"><a asp-action="Inventario" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">✓</span><strong>Conferência de inventário</strong><span class="studio-metric-label">Conte por setor e revise diferenças de saldo.</span></a></div>
+    <div class="col-md-6 col-xl-4"><a asp-action="PatrimoniosPorSetor" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">⌖</span><strong>Localização por unidade</strong><span class="studio-metric-label">Consulte patrimônios por local e acompanhe transferências.</span></a></div>
+    <div class="col-md-6 col-xl-4"><a asp-action="HistoricoUnidade" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">◷</span><strong>Histórico por unidade</strong><span class="studio-metric-label">Consulte movimentações e patrimônios localizados por setor.</span></a></div>
+    <div class="col-md-6 col-xl-4"><a asp-action="Transferencias" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">⇄</span><strong>Transferências</strong><span class="studio-metric-label">Registre envios e recebimentos entre setores.</span></a></div>
+    <div class="col-md-6 col-xl-4"><a asp-action="PatrimoniosDuplicados" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">≡</span><strong>Possíveis patrimônios duplicados</strong><span class="studio-metric-label">Compare formatos de patrimônio e seus vínculos com o catálogo.</span></a></div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="col-md-6 col-xl-4"><a asp-action="Importacao" class="studio-metric h-100"><span class="studio-metric-icon" aria-hidden="true">↑</span><strong>Importação por planilha</strong><span class="studio-metric-label">Revise novos cadastros e alterações antes de aplicar.</span></a></div>
+    }
+</div>

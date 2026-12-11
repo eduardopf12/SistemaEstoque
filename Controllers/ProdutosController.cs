@@ -1,7 +1,8 @@
-﻿using Estoque.Models;
+using Estoque.Models;
 using Estoque.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 
 namespace EstoqueWeb.Controllers
 {
@@ -48,13 +49,15 @@ namespace EstoqueWeb.Controllers
 
 
         // 📋 LISTAGEM
-        public IActionResult Index()
+        public IActionResult Index(string? estoque = null)
         {
-            var produtos = _context.Produtos.ToList();
+            ViewBag.FiltroEstoqueBaixo = estoque == "baixo";
+            var produtos = _context.Produtos.AsNoTracking().OrderBy(p => p.Nome).ThenBy(p => p.Id).ToList();
             return View(produtos);
         }
 
         // ➕ CREATE
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
         public IActionResult Create()
         {
             return View();
@@ -63,10 +66,19 @@ namespace EstoqueWeb.Controllers
         // ➕ CREATE POST
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
         public async Task<IActionResult> Create(Produto produto)
         {
             if (!ModelState.IsValid)
                 return View(produto);
+
+            if (produto.Estoque < 0)
+                ModelState.AddModelError(nameof(produto.Estoque), "O estoque não pode ser negativo.");
+
+            if (!ModelState.IsValid)
+                return View(produto);
+
+            produto.Quantidade = produto.Estoque;
 
             // 📸 UPLOAD DA FOTO
             if (produto.FotoUpload != null && produto.FotoUpload.Length > 0)
@@ -108,6 +120,7 @@ namespace EstoqueWeb.Controllers
         }
 
         // ✏️ EDIT GET
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
         public IActionResult Edit(int id)
         {
             var produto = _context.Produtos.Find(id);
@@ -119,24 +132,26 @@ namespace EstoqueWeb.Controllers
         // ✏️ EDIT POST
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
         public async Task<IActionResult> Edit(Produto produto)
         {
             var produtoDb = _context.Produtos.FirstOrDefault(p => p.Id == produto.Id);
             if (produtoDb == null) return NotFound();
 
-            var estoqueAnterior = produtoDb.Estoque;
-
-            // ⚠️ Exige motivo ao zerar estoque
-            if (estoqueAnterior > 0 && produto.Estoque == 0 && string.IsNullOrWhiteSpace(produto.Motivo))
-            {
-                ModelState.AddModelError("Motivo", "Informe o motivo ao zerar o estoque.");
+            produto.Estoque = produtoDb.Estoque;
+            produto.Foto = produtoDb.Foto;
+            if (!ModelState.IsValid)
                 return View(produto);
-            }
 
+            var alteracoes = new AlteracoesAuditoria();
+            alteracoes.Comparar("Nome", produtoDb.Nome, produto.Nome);
+            alteracoes.Comparar("Descrição", produtoDb.Descricao, produto.Descricao);
+            alteracoes.Comparar("Estoque mínimo", produtoDb.EstoqueMinimo, produto.EstoqueMinimo);
+            if (produto.FotoUpload?.Length > 0)
+                alteracoes.Comparar("Foto", string.IsNullOrWhiteSpace(produtoDb.Foto) ? "Sem foto" : "Foto anterior", "Foto atualizada");
             produtoDb.Nome = produto.Nome;
             produtoDb.Descricao = produto.Descricao;
-            produtoDb.Estoque = produto.Estoque;
-            produtoDb.Quantidade = produto.Quantidade;
+            produtoDb.EstoqueMinimo = produto.EstoqueMinimo;
 
             // 📸 Atualiza foto
             if (produto.FotoUpload != null && produto.FotoUpload.Length > 0)
@@ -166,7 +181,7 @@ namespace EstoqueWeb.Controllers
             RegistrarAuditoriaProduto(
                 produtoDb,
                 "EDIT",
-                estoqueAnterior > 0 && produto.Estoque == 0 ? produto.Motivo : null
+                alteracoes.Formatar()
             );
 
             TempData["Sucesso"] = $"Produto '{produto.Nome}' atualizado com sucesso!";
@@ -174,6 +189,9 @@ namespace EstoqueWeb.Controllers
         }
 
         // 🗑️ DELETE
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
         public IActionResult Delete(int id)
         {
             var produto = _context.Produtos.Find(id);
@@ -206,6 +224,7 @@ namespace EstoqueWeb.Controllers
         // 🖼️ REMOVER FOTO
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
         public async Task<IActionResult> RemoverFoto(int id)
         {
             var produto = _context.Produtos.FirstOrDefault(p => p.Id == id);
@@ -230,7 +249,8 @@ namespace EstoqueWeb.Controllers
         // 🔻 ZERAR ESTOQUE
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ZerarEstoque(int id, string motivo)
+        [Authorize(Policy = PermissoesEstoque.Movimentar)]
+        public async Task<IActionResult> ZerarEstoque(int id, int? novaQuantidade, string? motivo)
         {
             if (string.IsNullOrWhiteSpace(motivo))
             {
@@ -238,23 +258,28 @@ namespace EstoqueWeb.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            if (!ModelState.IsValid || novaQuantidade is null or < 0)
+            {
+                TempData["Erro"] = "Informe um saldo inteiro igual ou maior que zero.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var produto = _context.Produtos.FirstOrDefault(p => p.Id == id);
             if (produto == null) return NotFound();
 
             var estoqueAnterior = produto.Estoque;
-            produto.Estoque = 0;
-
-            await _context.SaveChangesAsync();
+            produto.Estoque = novaQuantidade.Value;
+            produto.Quantidade = novaQuantidade.Value;
 
             _context.Auditorias.Add(new Auditoria
             {
                 Usuario = User.Identity?.Name ?? "Sistema",
                 Acao = "AJUSTE DE ESTOQUE",
                 Produto = produto.Nome,
-                Quantidade = estoqueAnterior,
+                Quantidade = novaQuantidade.Value,
                 Tipo = "Produto",
                 Entidade = "Produto",        // ✅ ESSENCIAL
-                Motivo = motivo,
+                Motivo = $"Saldo anterior: {estoqueAnterior}. Novo saldo: {novaQuantidade.Value}. Motivo: {motivo.Trim()}",
                 Patrimonio = "-",
                 Data = DateTime.Now,
                 FotoAuditoria = CopiarFotoParaAuditoria(produto.Foto),
@@ -263,16 +288,78 @@ namespace EstoqueWeb.Controllers
             });
 
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                TempData["Erro"] = "O saldo mudou durante o ajuste. Confira o saldo atual e tente novamente.";
+                return RedirectToAction(nameof(Index));
+            }
 
-            TempData["Sucesso"] = $"Estoque do produto '{produto.Nome}' zerado com sucesso!";
+            TempData["Sucesso"] = $"Saldo de '{produto.Nome}' ajustado para {novaQuantidade.Value}.";
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Detalhes(int id, CancellationToken ct)
+        {
+            var produto = await _context.Produtos.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
+            if (produto == null) return NotFound();
+
+            ViewBag.UltimasMovimentacoes = await _context.Movimentacoes.AsNoTracking()
+                .Where(m => m.ProdutoId == id).OrderByDescending(m => m.Data).ThenByDescending(m => m.Id)
+                .Take(5).ToListAsync(ct);
+            var identificadas = _context.Movimentacoes.AsNoTracking().Where(m => m.Patrimonio != null && m.Patrimonio.Trim().Length > 0);
+            var ultimasEntradas = await identificadas.Where(m => m.ProdutoId == id && m.Tipo.ToUpper() == "ENTRADA" &&
+                !identificadas.Any(posterior => posterior.Patrimonio.Trim().ToUpper() == m.Patrimonio.Trim().ToUpper() &&
+                    (posterior.Data > m.Data || (posterior.Data == m.Data && posterior.Id > m.Id))))
+                .OrderBy(m => m.Patrimonio).Select(m => new PatrimonioEmEstoque(m.Patrimonio.Trim().ToUpper(), m.Data))
+                .ToListAsync(ct);
+            ViewBag.PatrimoniosEmEstoque = ultimasEntradas;
+            return View(produto);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Buscar(string? termo, CancellationToken cancellationToken)
+        {
+            termo = termo?.Trim() ?? string.Empty;
+            if (termo.Length > 120)
+            {
+                ModelState.AddModelError(nameof(termo), "Use até 120 caracteres para buscar.");
+                return View(new BuscaEstoqueViewModel(termo, [], null));
+            }
+
+            if (termo.Length == 0)
+                return View(new BuscaEstoqueViewModel(termo, [], null));
+
+            var produtos = await _context.Produtos.AsNoTracking()
+                .Where(p => p.Nome.Contains(termo) || (p.Patrimonio != null && p.Patrimonio.Contains(termo)))
+                .OrderByDescending(p => p.Patrimonio == termo)
+                .ThenBy(p => p.Nome)
+                .ThenBy(p => p.Id)
+                .Take(21)
+                .ToListAsync(cancellationToken);
+
+            var codigoPatrimonio = termo.ToUpperInvariant();
+            var ultimaMovimentacao = await _context.Movimentacoes.AsNoTracking()
+                .Include(m => m.Produto)
+                .Where(m => m.Patrimonio != null && m.Patrimonio.Trim().ToUpper() == codigoPatrimonio)
+                .OrderByDescending(m => m.Data)
+                .ThenByDescending(m => m.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            ViewBag.EquipamentoTi = await _context.EquipamentosTi.AsNoTracking()
+                .SingleOrDefaultAsync(e => e.Patrimonio == codigoPatrimonio, cancellationToken);
+            return View(new BuscaEstoqueViewModel(termo, produtos, ultimaMovimentacao));
         }
 
         // 🔍 AUTOCOMPLETE
         [HttpGet]
-        public JsonResult BuscarProdutos(string term)
+        public JsonResult BuscarProdutos(string? term)
         {
+            term ??= string.Empty;
             var produtos = _context.Produtos
                 .Where(p => p.Nome.Contains(term))
                 .Select(p => new { id = p.Id, label = p.Nome, value = p.Nome })

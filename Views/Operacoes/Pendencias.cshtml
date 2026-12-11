@@ -1,0 +1,154 @@
+@using Estoque.Models
+@model PendenciasEstoque
+@{
+    ViewData["Title"] = "Central de pendências";
+    var podeVerDevolucoes = ViewBag.Devolucoes is IReadOnlyList<Movimentacao>;
+    var indicadores = new List<(string Titulo, string Destino, int Total)>
+    {
+        ("Garantias em aberto", Url.Action("Garantias", "Operacoes", new { situacao = "abertos" })!, (int)ViewBag.TotalGarantiasAbertas),
+        ("Recebimentos", Url.Action("Transferencias", "Operacoes", new { pendentes = true })!, Model.Transferencias),
+        ("Inventários em revisão", Url.Action("Inventario", "Operacoes", new { emRevisao = true })!, Model.Conferencias),
+        ("Produtos com estoque baixo", Url.Action("Index", "Produtos", new { estoque = "baixo" })!, Model.Reposicoes)
+    };
+    if (podeVerDevolucoes)
+        indicadores.Insert(0, ("Devoluções pendentes", Url.Action("DevolucoesPendentes", "Movimentacoes")!, (int)ViewBag.TotalDevolucoes));
+}
+
+<header class="studio-page-heading"><div><h1>Central de pendências</h1><p>Acompanhe as próximas ações do estoque em um só lugar.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Operações</a></header>
+
+@if (Model.Notificacoes.Total > 0)
+{
+    <section class="studio-panel pendencias-avisos pendencias-destaque mb-3" aria-labelledby="seus-avisos">
+        <div class="studio-panel-heading"><h2 id="seus-avisos">Requer atenção <span class="studio-count">@Model.Notificacoes.Total</span></h2></div>
+        <div class="d-flex flex-wrap gap-2 px-3 pb-3">
+            @if (Model.Notificacoes.GarantiasAtrasadas > 0)
+            {
+                <a asp-action="Garantias" asp-route-situacao="atrasados" class="btn btn-sm btn-outline-primary">Garantias abertas há @Model.PrazoGarantiaDias dias ou mais (@Model.Notificacoes.GarantiasAtrasadas)</a>
+            }
+            @if (Model.Notificacoes.Aprovacoes > 0)
+            {
+                <a asp-action="Inventario" asp-route-emRevisao="true" class="btn btn-sm btn-outline-primary">Aprovações pendentes (@Model.Notificacoes.Aprovacoes)</a>
+            }
+            @if (Model.Notificacoes.RecebimentosAtrasados > 0)
+            {
+                <a asp-action="Transferencias" asp-route-pendentes="true" class="btn btn-sm btn-outline-primary">Recebimentos atrasados (@Model.Notificacoes.RecebimentosAtrasados)</a>
+            }
+        </div>
+    </section>
+}
+<nav class="pendencias-indicadores" aria-label="Resumo das pendências">
+    @foreach (var indicador in indicadores)
+    {
+        <a class="pendencias-indicador studio-panel" href="@indicador.Destino">
+            <strong>@indicador.Total</strong>
+            <span>@indicador.Titulo <span aria-hidden="true">→</span></span>
+        </a>
+    }
+</nav>
+<div class="row g-3 align-items-start pendencias-cartoes">
+
+    @if (ViewBag.Devolucoes is IReadOnlyList<Movimentacao> devolucoes)
+    {
+        <div class="col-lg-4">
+            <section class="studio-panel pendencias-cartao" aria-labelledby="pendencias-devolucao">
+                <div class="studio-panel-heading"><h2 id="pendencias-devolucao">Devoluções pendentes <span class="studio-count">@ViewBag.TotalDevolucoes</span></h2></div>
+                @if (devolucoes.Count == 0) { <p class="studio-panel-message">Nenhuma devolução pendente.</p> }
+                else
+                {
+                    <ul class="pendencias-lista list-unstyled mb-0">
+                        @foreach (var item in devolucoes.Take(4))
+                        {
+                            <li>
+                                <div>
+                                    <a asp-controller="Movimentacoes" asp-action="DevolverEquipamentos"
+                                       asp-route-loteId="@item.LoteMovimentacaoId"
+                                       asp-route-saidaId="@(item.LoteMovimentacaoId.HasValue ? (int?)null : item.Id)">@item.Patrimonio</a>
+                                    <div class="small text-body-secondary">@item.Produto?.Nome · @item.Setor</div>
+                                </div>
+                                <time class="small text-body-secondary">@item.Data.ToString("dd/MM/yyyy")</time>
+                            </li>
+                        }
+                    </ul>
+                }
+                <div class="studio-panel-footer"><a asp-controller="Movimentacoes" asp-action="DevolucoesPendentes">Ver todas as devoluções (@ViewBag.TotalDevolucoes) →</a></div>
+            </section>
+        </div>
+    }
+    <div class="col-lg-4">
+        <section class="studio-panel pendencias-cartao" aria-labelledby="pendencias-garantia">
+            <div class="studio-panel-heading"><h2 id="pendencias-garantia">Garantias em aberto <span class="studio-count">@ViewBag.TotalGarantiasAbertas</span></h2></div>
+            @if (ViewBag.GarantiasAbertas is IReadOnlyList<ChamadoGarantia> garantias && garantias.Count > 0)
+            {
+                <ul class="pendencias-lista list-unstyled mb-0">
+                    @foreach (var item in garantias.Take(4))
+                    {
+                        <li><div><a asp-action="Garantias" asp-route-busca="@item.Patrimonio" asp-route-situacao="abertos">@item.Ticket</a>
+                            <div class="small text-body-secondary">@item.Patrimonio · @item.Equipamento</div></div>
+                            <time class="small text-body-secondary">@item.DataAbertura.ToString("dd/MM/yyyy")</time></li>
+                    }
+                </ul>
+            }
+            else { <p class="studio-panel-message">Nenhum chamado de garantia em aberto.</p> }
+            <div class="studio-panel-footer"><a asp-action="Garantias" asp-route-situacao="abertos">Ver chamados em aberto →</a></div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="studio-panel pendencias-cartao" aria-labelledby="pendencias-transferencia">
+            <div class="studio-panel-heading"><div><h2 id="pendencias-transferencia">Recebimentos <span class="studio-count">@Model.Transferencias</span></h2><p>@Model.RecebimentosAtrasados em atraso · Prazo de @Model.PrazoRecebimentoHoras h após o envio</p></div></div>
+            @if (Model.Envios.Count == 0) { <p class="studio-panel-message">Nenhuma transferência pendente.</p> }
+            else
+            {
+                <ol class="pendencias-lista list-unstyled mb-0">
+                    @foreach (var item in Model.Envios.Take(4))
+                    {
+                        <li><div><a class="fw-semibold" asp-action="Transferencias" asp-route-patrimonio="@item.Patrimonio">@item.Patrimonio</a><div class="text-muted small">@item.Origem → @item.Destino</div></div><div class="d-grid justify-items-start gap-1">
+                            @if (item.SolicitadaEm <= Model.LimiteDeAtraso)
+                            {
+                                <span class="studio-status studio-status-out">Atrasado</span>
+                            }
+                            <time class="text-muted" datetime="@item.SolicitadaEm.ToString("s")">@item.SolicitadaEm.ToString("dd/MM HH:mm")</time>
+                        </div></li>
+                    }
+                </ol>
+            }
+            <div class="studio-panel-footer"><a asp-action="Transferencias">Ver transferências →</a></div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="studio-panel pendencias-cartao" aria-labelledby="pendencias-revisao">
+            <div class="studio-panel-heading"><h2 id="pendencias-revisao">Inventários em revisão <span class="studio-count">@Model.Conferencias</span></h2></div>
+            @if (Model.Revisoes.Count == 0) { <p class="studio-panel-message">Nenhuma conferência aguarda revisão.</p> }
+            else
+            {
+                <ol class="pendencias-lista list-unstyled mb-0">
+                    @foreach (var item in Model.Revisoes.Take(4))
+                    {
+                        <li><div><a class="fw-semibold" asp-action="Conferencia" asp-route-id="@item.Id">@item.Nome</a><div class="text-muted small">Aberta por @item.AbertaPor</div></div><time class="text-muted">@item.AbertaEm.ToString("dd/MM/yyyy")</time></li>
+                    }
+                </ol>
+            }
+            <div class="studio-panel-footer"><a asp-action="Inventario">Ver conferências →</a></div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="studio-panel pendencias-cartao" aria-labelledby="pendencias-reposicao">
+            <div class="studio-panel-heading"><h2 id="pendencias-reposicao">Estoque baixo <span class="studio-count">@Model.Reposicoes</span></h2></div>
+            @if (Model.EstoqueBaixo.Count == 0) { <p class="studio-panel-message">Nenhum produto atingiu o mínimo.</p> }
+            else
+            {
+                <ul class="pendencias-lista list-unstyled mb-0">
+                    @foreach (var item in Model.EstoqueBaixo.Take(4))
+                    {
+                        <li><div><strong>@item.Nome</strong><div class="text-muted small">@item.Estoque em estoque · mínimo @item.EstoqueMinimo</div></div>
+                        @if (PermissoesEstoque.Pode(User, PermissoesEstoque.Movimentar))
+                        {
+                            <a asp-controller="Movimentacoes" asp-action="Create" asp-route-produtoId="@item.Id" asp-route-tipo="Entrada" class="btn btn-sm btn-outline-primary">Registrar entrada</a>
+                        }
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="studio-panel-footer"><a asp-controller="Produtos" asp-action="Index" asp-route-estoque="baixo">Ver lista completa →</a></div>
+        </section>
+    </div>
+</div>

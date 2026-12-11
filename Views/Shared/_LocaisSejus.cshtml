@@ -1,0 +1,41 @@
+@model string
+@{
+    var buscaId = $"{Model}-catalogo-busca";
+    var regiaoId = $"{Model}-catalogo-regiao";
+}
+<details class="local-catalogo mt-2" data-catalogo-local="@Model">
+    <summary class="local-catalogo-toggle">Escolher do catálogo</summary>
+    <div class="local-catalogo-painel">
+        <div class="local-catalogo-filtros">
+            <div>
+                <label for="@buscaId" class="form-label">Buscar local</label>
+                <input type="search" id="@buscaId" data-catalogo-busca class="form-control form-control-sm" placeholder="Ex.: GTIC, PSMA 2" />
+            </div>
+            <div>
+                <label for="@regiaoId" class="form-label">Região</label>
+                <select id="@regiaoId" data-catalogo-regiao class="form-select form-select-sm">
+                    <option value="">Todas as regiões</option>
+                    @foreach (var grupo in Estoque.Models.LocaisSejus.Grupos)
+                    {
+                        <option value="@grupo.Regiao">@grupo.Regiao</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="local-catalogo-lista" aria-label="Locais da SEJUS">
+            @foreach (var grupo in Estoque.Models.LocaisSejus.Grupos)
+            {
+                <div class="local-catalogo-grupo" data-regiao="@grupo.Regiao">
+                    <p>@grupo.Regiao</p>
+                    <div class="local-catalogo-opcoes">
+                        @foreach (var local in grupo.Locais)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-local="@local">@local</button>
+                        }
+                    </div>
+                </div>
+            }
+            <p class="text-body-secondary mb-0" data-catalogo-vazio role="status" hidden>Nenhum local encontrado. Você pode digitá-lo no campo do formulário.</p>
+        </div>
+    </div>
+</details>

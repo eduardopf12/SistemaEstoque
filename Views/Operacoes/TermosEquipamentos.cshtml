@@ -1,0 +1,104 @@
+@model IReadOnlyList<Estoque.Models.Movimentacao>
+@{
+    ViewData["Title"] = "Termos de entrada e saída";
+    string patrimonio = ViewBag.Patrimonio;
+    int pagina = ViewBag.Pagina;
+}
+<header class="studio-page-heading">
+    <div><h1>Termos de entrada e saída</h1><p>Emita a autorização do Ed. Fabio Ruschi em Word.</p></div>
+    <a asp-controller="Movimentacoes" asp-action="HistoricoTermos" class="btn btn-outline-primary">Histórico de termos emitidos</a>
+</header>
+<form method="get" asp-action="TermosEquipamentos" class="studio-panel d-flex align-items-end gap-2 flex-wrap p-3 mb-3">
+    <div class="flex-grow-1"><label class="form-label" for="patrimonio">Patrimônios (separe por vírgula)</label><input class="form-control" id="patrimonio" name="patrimonio" value="@patrimonio" placeholder="Ex. 61-66xxx ou 61-66291" maxlength="860" /></div>
+    <button class="btn btn-primary">Buscar</button>
+    @if (patrimonio.Length > 0) { <a asp-action="TermosEquipamentos" class="btn btn-outline-secondary">Limpar</a> }
+</form>
+<details class="studio-panel mb-3">
+    <summary class="studio-panel-heading fw-semibold">Colar lista de patrimônios</summary>
+    <form id="revisarPatrimoniosTermo" asp-action="RevisarPatrimoniosTermo" method="get" class="p-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md">
+                <label for="listaPatrimoniosTermo" class="form-label">Patrimônios</label>
+                <textarea id="listaPatrimoniosTermo" name="patrimonios" class="form-control" rows="4" maxlength="3650"
+                          placeholder="Cole um patrimônio por linha" required></textarea>
+            </div>
+            <div class="col-md-3">
+                <label for="tipoRevisaoTermo" class="form-label">Tipo de movimentação</label>
+                <select id="tipoRevisaoTermo" name="tipo" class="form-select">
+                    <option value="Saida">Saída</option>
+                    <option value="Entrada">Entrada</option>
+                </select>
+            </div>
+            <div class="col-md-auto"><button type="submit" class="btn btn-outline-primary">Revisar lista</button></div>
+        </div>
+        <p id="statusRevisaoTermo" class="small mt-2 mb-0" role="status"></p>
+        <ul id="resultadoRevisaoTermo" class="list-group my-3" hidden></ul>
+        <button id="adicionarRevisaoTermo" type="button" class="btn btn-primary" hidden>Adicionar marcados à seleção</button>
+    </form>
+</details>
+<section class="studio-panel mb-3" aria-labelledby="tituloSelecaoTermo">
+    <div class="studio-panel-heading">
+        <h2 id="tituloSelecaoTermo">Equipamentos selecionados</h2>
+        <span id="contagemSelecaoTermo" class="badge text-bg-secondary" role="status">0 de 50</span>
+    </div>
+    <form id="termoSelecionados" method="get" asp-controller="Movimentacoes" asp-action="TermoEquipamentos" class="p-3">
+        <p id="ajudaSelecaoTermo" class="small text-body-secondary mb-2">Marque até 50 movimentações. A seleção fica disponível nas próximas buscas desta aba.</p>
+        <p id="mensagemSelecaoTermo" class="small text-danger mb-2" role="status" hidden></p>
+        <ul id="listaSelecaoTermo" class="list-group mb-3" hidden></ul>
+        <div class="d-flex flex-wrap gap-2">
+            <button id="emitirSelecaoTermo" class="btn btn-primary" type="submit" disabled>Emitir termo dos selecionados</button>
+            <button id="limparSelecaoTermo" class="btn btn-outline-secondary" type="button" disabled>Limpar seleção</button>
+        </div>
+    </form>
+</section>
+<section class="studio-panel">
+    <div class="studio-panel-heading"><h2>@(patrimonio.Length == 0 ? "Movimentações recentes" : $"Movimentações de {patrimonio}")</h2></div>
+    @if (Model.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma entrada ou saída encontrada.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <caption class="px-3">@(patrimonio.Length == 0 ? "Até 30 movimentações recentes." : "Até 30 movimentações por patrimônio.")</caption>
+                <thead><tr><th scope="col">Selecionar</th><th scope="col">Equipamento</th><th scope="col">Patrimônio</th><th scope="col">Tipo</th><th scope="col">Data</th><th scope="col">Ações</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><input type="checkbox" class="form-check-input" name="movimentacaoIds" value="@item.Id"
+                                   data-item-termo data-nome="@(item.Produto?.Nome ?? "Produto indisponível")"
+                                   data-patrimonio="@item.Patrimonio" data-setor="@item.Setor" data-tipo="@(item.Tipo == "Saida" ? "Saída" : item.Tipo)"
+                                   aria-label="Selecionar movimentação @item.Id para o termo"
+                                   aria-describedby="ajudaSelecaoTermo" /></td>
+                        <td>@(item.Produto?.Nome ?? "Produto indisponível")</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Patrimonio) ? "Sem patrimônio" : item.Patrimonio)</td>
+                        <td>@(item.Tipo == "Saida" ? "Saída" : item.Tipo)</td>
+                        <td>@item.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <a asp-controller="Movimentacoes" asp-action="TermoEquipamentos" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary text-nowrap">Emitir termo</a>
+                            @if (item.LoteMovimentacaoId is { } lote)
+                            {
+                                <a asp-controller="Movimentacoes" asp-action="TermoEquipamentos" asp-route-loteId="@lote" class="btn btn-sm btn-outline-secondary text-nowrap">Termo do lote</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (pagina > 1 || ViewBag.TemProxima == true)
+    {
+        <nav class="p-3 d-flex gap-3 align-items-center" aria-label="Páginas das movimentações">
+            @if (pagina > 1) { <a asp-action="TermosEquipamentos" asp-route-patrimonio="@patrimonio" asp-route-pagina="@(pagina - 1)">Anterior</a> }
+            <span>Página @pagina</span>
+            @if (ViewBag.TemProxima == true) { <a asp-action="TermosEquipamentos" asp-route-patrimonio="@patrimonio" asp-route-pagina="@(pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/termos-equipamentos.js" asp-append-version="true"></script>
+}

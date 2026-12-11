@@ -1,4 +1,4 @@
-﻿@model Estoque.Models.Usuario
+@model Estoque.Models.Usuario
 
 <h2>Criar Usuário</h2>
 
@@ -21,6 +21,9 @@
                 <label class="form-label">Email</label>
                 <input asp-for="Email" class="form-control" />
                 <span asp-validation-for="Email" class="text-danger"></span>
+                <label asp-for="NomeUsuario" class="form-label mt-3">Nome de usuário (opcional)</label>
+                <input asp-for="NomeUsuario" class="form-control" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="Ex.: eduardo.ferreira" />
+                <span asp-validation-for="NomeUsuario" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
@@ -36,7 +39,12 @@
                     <option value="Gerente">Gerente</option>
                     <option value="Operador">Operador</option>
                     <option value="Visualizador">Visualizador</option>
+                    <option value="Conferente">Conferente</option>
+                    <option value="Recebedor">Recebedor</option>
+                    <option value="Usuario">Usuário</option>
                 </select>
+        <span asp-validation-for="Perfil" class="text-danger"></span>
+        <partial name="_PreviaPerfil" model="string.Empty" />
             </div>
 
 

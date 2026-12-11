@@ -1,0 +1,17 @@
+@model string
+@{ ViewData["Title"] = "Minha conta"; }
+<header class="ficha-resumo">
+    <h1 class="ficha-titulo">Minha conta</h1>
+    <p class="ficha-subtitulo">@ViewBag.Email</p>
+</header>
+@if (TempData["Sucesso"] is string mensagem) { <p class="alert alert-success" role="status">@mensagem</p> }
+<form asp-action="MinhaConta" method="post" class="studio-panel admin-filter">
+    <div class="mb-3">
+        <label for="NomeUsuario" class="form-label">Nome de usuário (opcional)</label>
+        <input type="text" name="NomeUsuario" id="NomeUsuario" value="@Model" class="form-control"
+               maxlength="40" autocapitalize="none" spellcheck="false" placeholder="Ex.: eduardo.ferreira" />
+        @Html.ValidationMessage("NomeUsuario", null, new { @class = "text-danger" })
+        <p class="form-text">Você pode entrar com esse nome ou com seu e-mail. Para remover o nome de usuário, deixe o campo vazio e salve.</p>
+    </div>
+    <button type="submit" class="btn btn-primary">Salvar nome de usuário</button>
+</form>

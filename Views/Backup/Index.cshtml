@@ -1,123 +1,139 @@
-﻿@model List<System.IO.FileInfo>
-
+@model List<System.IO.FileInfo>
 @{
-    ViewData["Title"] = "Backup & Restauração";
+    ViewData["Title"] = "Backups";
+    var filtro = ViewBag.Arquivo as string ?? "";
+    var ultima = ViewBag.UltimaCopia as DateTime?;
+    var teste = ViewBag.UltimoTeste as Estoque.Models.BackupLog;
+    int total = ViewBag.TotalArquivos ?? 0;
+
+    string Tamanho(long bytes) => bytes >= 1024L * 1024
+        ? $"{bytes / (1024d * 1024):N1} MB"
+        : bytes >= 1024 ? $"{bytes / 1024d:N1} KB" : $"{bytes} B";
 }
 
-<div class="d-flex align-items-center mb-4 gap-2">
-    <h2 class="fw-bold mb-0">💾 Backup &amp; Restauração</h2>
+<header class="studio-page-heading">
+    <div><h1>Backups e restauração</h1><p>Crie cópias do banco e gerencie os arquivos disponíveis.</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Historico" class="btn btn-outline-secondary">Ver histórico</a>
+        <form asp-action="FazerBackup" method="post">
+            <button type="submit" class="btn btn-primary studio-primary"><span aria-hidden="true">+</span> Criar backup</button>
+        </form>
+    </div>
+</header>
+<partial name="_Mensagens" />
 
-    <button class="btn btn-sm btn-outline-secondary p-1"
-            data-bs-toggle="tooltip"
-            title="Aqui você realiza e restaura backups.">
-        ❔
-    </button>
-</div>
-
-
-@if (TempData["Mensagem"] != null)
-{
-    <div class="alert alert-success">@TempData["Mensagem"]</div>
-}
-@if (TempData["Erro"] != null)
-{
-    <div class="alert alert-danger">@TempData["Erro"]</div>
-}
-
-<div class="card border-0 shadow-sm p-4 mb-4">
-    <div class="row g-4">
-
-        <!-- AÇÕES -->
-        <div class="col-md-5">
-            <div class="d-grid gap-3">
-
-                <!-- FAZER BACKUP -->
-                <form asp-action="FazerBackup" method="post">
-                    <button type="submit" class="btn btn-warning btn-lg shadow-sm w-100">
-                        💾 Fazer Backup Agora
-                    </button>
-                </form>
-
-                <!-- HISTÓRICO -->
-                <a asp-controller="Backup"
-                   asp-action="Historico"
-                   class="btn btn-outline-info">
-                    📜 Ver Histórico de Backups
-                </a>
-
-            </div>
-        </div>
-
-        <!-- LISTA DE BACKUPS -->
-        <div class="col-md-7">
-            <div class="card border-0 shadow-sm p-3">
-                <h5 class="fw-bold mb-3">📂 Backups Disponíveis</h5>
-
-                <ul class="list-group list-group-flush">
-                    @if (Model.Any())
-                    {
-                        @foreach (var file in Model)
-                        {
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
-                                <span>@file.Name</span>
-
-                                <div class="d-flex gap-1">
-
-                                    <!-- DOWNLOAD -->
-                                    <a asp-action="DownloadBackup"
-                                       asp-route-fileName="@file.Name"
-                                       class="btn btn-sm btn-info">
-                                        ⬇️
-                                    </a>
-                                    <!-- RESTAURAR -->
-                                    <form asp-action="RestaurarBackup"
-                                          method="post"
-                                          class="d-inline"
-                                          onsubmit="return confirm('⚠️ Restaurar este backup irá substituir todos os dados atuais. Deseja continuar?');">
-
-                                        <input type="hidden" name="fileName" value="@file.Name" />
-
-                                        <button type="submit" class="btn btn-sm btn-danger">
-                                            ♻️
-                                        </button>
-                                    </form>
-
-
-                                    <!-- EXCLUIR -->
-                                    <form asp-action="ExcluirBackup"
-                                          method="post"
-                                          class="d-inline"
-                                          onsubmit="return confirm('Deseja excluir este backup?');">
-
-                                        <input type="hidden" name="fileName" value="@file.Name" />
-
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                            🗑️
-                                        </button>
-                                    </form>
-
-                                </div>
-                            </li>
-                        }
-                    }
-                    else
-                    {
-                        <li class="list-group-item text-muted">
-                            Nenhum backup encontrado.
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
+<div class="admin-stats backup-stats" aria-label="Resumo dos backups">
+    <div class="studio-panel"><span>Arquivos disponíveis</span><strong>@total</strong></div>
+    <div class="studio-panel"><span>Cópia mais recente</span><strong class="backup-ultima">@(ultima?.ToString("dd/MM/yyyy · HH:mm") ?? "Sem backups")</strong></div>
+    <div class="studio-panel">
+        <span>Último teste de restauração</span>
+        <strong class="backup-ultima">@(teste?.Data.ToString("dd/MM/yyyy · HH:mm") ?? "Sem testes registrados")</strong>
+        @if (teste != null) { <span>@teste.Status · @teste.Arquivo</span> }
     </div>
 </div>
+<section class="studio-panel mb-3" aria-labelledby="anexar-backup">
+    <div class="studio-panel-heading"><h2 id="anexar-backup">Anexar backup do computador</h2></div>
+    <form asp-action="AnexarBackup" method="post" enctype="multipart/form-data" class="p-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-sm">
+                <label for="arquivoBackup" class="form-label">Arquivo de backup (.sql)</label>
+                <input type="file" id="arquivoBackup" name="arquivoBackup" class="form-control"
+                       accept=".sql" aria-describedby="arquivoBackup-ajuda" required />
+            </div>
+            <div class="col-sm-auto">
+                <button type="submit" class="btn btn-outline-primary">Anexar backup</button>
+            </div>
+        </div>
+        <p class="form-text mb-0" id="arquivoBackup-ajuda">Até 25 MB. Depois de anexar, use Mais ações para restaurar o banco.</p>
+    </form>
+</section>
 
-<div class="text-muted mt-3">
-    ⚠️ Atenção: Restaurar um backup sobrescreve todos os dados atuais do banco.
-</div>
-<!-- BOTÃO VOLTAR -->
-<div class="d-flex justify-content-start mt-3">
-    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">
-        ⬅️ Voltar
-    </a>
-</div>
+<form asp-action="Index" method="get" class="studio-panel admin-filter" data-loading-lista>
+    <div class="row g-2 align-items-end">
+        <div class="col-sm">
+            <label for="arquivo" class="form-label">Buscar arquivo</label>
+            <input type="search" id="arquivo" name="arquivo" value="@filtro" class="form-control" placeholder="Nome do arquivo .sql" maxlength="180" />
+        </div>
+        <div class="col-sm-auto d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Limpar</a>
+        </div>
+    </div>
+</form>
+<section class="studio-panel" aria-labelledby="arquivos-backup">
+    <div class="studio-panel-heading"><h2 id="arquivos-backup">Arquivos <span class="studio-count">@Model.Count</span></h2></div>
+    @if (Model.Count == 0)
+    {
+        <partial name="_EstadoLista" model='new Estoque.Models.EstadoLista(total == 0 ? "Nenhum backup disponível." : "Nenhum arquivo corresponde à busca.", filtro.Length > 0 ? Url.Action("Index") : null, "Limpar filtros")' />
+    }
+    else
+    {
+        <div class="app-table-scroll" tabindex="0" role="region" aria-label="Arquivos de backup">
+            <table class="table table-hover mb-0 admin-table">
+                <thead><tr><th>Arquivo</th><th>Data</th><th>Tamanho</th><th>Ações</th></tr></thead>
+                <tbody>
+                    @foreach (var arquivo in Model)
+                    {
+                        <tr>
+                            <td class="admin-primary fw-semibold">@arquivo.Name</td>
+                            <td data-label="Data"><time class="text-nowrap" datetime="@arquivo.LastWriteTime.ToString("s")">@arquivo.LastWriteTime.ToString("dd/MM/yyyy HH:mm")</time></td>
+                            <td data-label="Tamanho">@Tamanho(arquivo.Length)</td>
+                            <td class="admin-actions">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a asp-action="DownloadBackup" asp-route-fileName="@arquivo.Name" class="btn btn-sm btn-outline-primary">Baixar</a>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mais ações para @arquivo.Name">Mais ações</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><form asp-action="RestaurarBackup" method="post">
+                                                <input type="hidden" name="fileName" value="@arquivo.Name" />
+                                                <button type="submit" class="dropdown-item" onclick="return confirm('Restaurar este arquivo pode substituir dados atuais do banco. Confirma a restauração?');">Restaurar banco</button>
+                                            </form></li>
+                                            <li><form asp-action="ExcluirBackup" method="post">
+                                                <input type="hidden" name="fileName" value="@arquivo.Name" />
+                                                <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Excluir permanentemente este arquivo de backup?');">Excluir arquivo</button>
+                                            </form></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+
+@if (Model.Count > 0)
+{
+    <details class="studio-panel mt-3" id="registrar-teste-backup">
+        <summary class="studio-disclosure">Registrar teste de restauração</summary>
+        <form asp-action="RegistrarTeste" method="post" class="studio-panel-footer">
+            <p class="small text-muted">Registre o resultado depois de testar este arquivo em um banco isolado.</p>
+            <div class="row g-3">
+                <div class="col-md">
+                    <label for="arquivoTeste" class="form-label">Arquivo testado</label>
+                    <select id="arquivoTeste" name="fileName" class="form-select" required>
+                        @foreach (var arquivo in Model) { <option value="@arquivo.Name">@arquivo.Name</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="resultadoTeste" class="form-label">Resultado</label>
+                    <select id="resultadoTeste" name="resultado" class="form-select" required>
+                        <option value="">Selecione</option><option value="Sucesso">Sucesso</option><option value="Erro">Erro</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label for="observacaoTeste" class="form-label">Observação</label>
+                    <input id="observacaoTeste" name="observacao" class="form-control" maxlength="500" />
+                </div>
+                <div class="col-12 form-check ms-3">
+                    <input class="form-check-input" type="checkbox" name="ambienteIsolado" id="ambienteIsolado" value="true" required />
+                    <label class="form-check-label" for="ambienteIsolado">O teste foi realizado em um banco isolado.</label>
+                </div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">Salvar resultado</button></div>
+            </div>
+        </form>
+    </details>
+}

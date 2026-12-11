@@ -1,0 +1,37 @@
+@model Estoque.Models.DiagnosticoInstalacao
+@{ ViewData["Title"] = "Diagnóstico da instalação"; }
+<header class="studio-page-heading">
+    <div><h1>Diagnóstico da instalação</h1><p>Confira a conexão do banco, as migrações e o conversor de PDF.</p></div>
+    <a asp-action="Diagnostico" class="btn btn-outline-primary">Verificar novamente</a>
+</header>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <section class="studio-panel h-100 p-3">
+            <h2 class="h5">Banco de dados</h2>
+            <p class="mb-2"><strong>@Model.Banco</strong> · @Model.Ambiente</p>
+            <span class="studio-status @(Model.Conectou ? "studio-status-in" : "studio-status-out")">@(Model.Conectou ? "Conexão disponível" : "Falha na conexão")</span>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="studio-panel h-100 p-3">
+            <h2 class="h5">Migrações</h2>
+            @if (!Model.ConsultouHistorico) { <p class="mb-0">Histórico indisponível nesta verificação.</p> }
+            else if (Model.MigracoesPendentes.Count == 0) { <p class="studio-status studio-status-in mb-0">Todas registradas</p> }
+            else
+            {
+                <p class="studio-status studio-status-out mb-2">@Model.MigracoesPendentes.Count pendente(s)</p>
+                <ul class="small mb-0 ps-3">
+                    @foreach (var migracao in Model.MigracoesPendentes) { <li class="text-break">@migracao</li> }
+                </ul>
+            }
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="studio-panel h-100 p-3">
+            <h2 class="h5">Conversor de PDF</h2>
+            <p><code>Rotativa/@Model.ExecutavelPdf</code></p>
+            <span class="studio-status @(Model.HabilitadoPdf ? "studio-status-in" : "studio-status-out")">@(Model.HabilitadoPdf ? "Executável encontrado" : Model.ArquivoPdf ? "Sem permissão de execução" : "Executável ausente")</span>
+            <p class="form-text mb-0">Verificação do arquivo usado pelo Rotativa.</p>
+        </section>
+    </div>
+</div>

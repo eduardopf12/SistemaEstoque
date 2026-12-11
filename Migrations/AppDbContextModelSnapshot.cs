@@ -8,11 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-<<<<<<< HEAD
 namespace EstoqueProd.Migrations
-=======
-namespace Estoque.Migrations
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
 {
     [DbContext(typeof(AppDbContext))]
     partial class AppDbContextModelSnapshot : ModelSnapshot
@@ -26,7 +22,7 @@ namespace Estoque.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("Estoque.Models.AtualizacaoLida", b =>
+            modelBuilder.Entity("Estoque.Models.AtendimentoTi", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -34,22 +30,79 @@ namespace Estoque.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AtualizacaoSistemaId")
-                        .HasColumnType("int");
+                    b.Property<string>("Chamado")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
 
-                    b.Property<DateTime>("DataLeitura")
+                    b.Property<DateTime?>("DevolvidoEm")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("UsuarioId")
+                    b.Property<string>("DevolvidoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<int>("Etapa")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("Patrimonio")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<DateTime>("RecebidoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("RecebidoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<string>("ServicoRealizado")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("SetorDestino")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("SetorOrigem")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int?>("TecnicoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("UnidadeDestino")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("UnidadeOrigem")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AtualizacaoSistemaId");
+                    b.HasIndex("DevolvidoEm", "RecebidoEm");
 
-                    b.HasIndex("UsuarioId");
+                    b.HasIndex("Patrimonio", "RecebidoEm");
 
-                    b.ToTable("AtualizacoesLidas");
+                    b.ToTable("AtendimentosTi");
                 });
 
             modelBuilder.Entity("Estoque.Models.AtualizacaoSistema", b =>
@@ -108,21 +161,9 @@ namespace Estoque.Migrations
                     b.Property<string>("Foto")
                         .HasColumnType("longtext");
 
-<<<<<<< HEAD
                     b.Property<string>("FotoAuditoria")
                         .HasColumnType("longtext");
 
-=======
-                    b.Property<string>("FotoAntes")
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("FotoAuditoria")
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("FotoDepois")
-                        .HasColumnType("longtext");
-
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
                     b.Property<string>("Ip")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -189,6 +230,260 @@ namespace Estoque.Migrations
                     b.ToTable("BackupLogs");
                 });
 
+            modelBuilder.Entity("Estoque.Models.ChamadoGarantia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("DataAbertura")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Equipamento")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)");
+
+                    b.Property<string>("Patrimonio")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<DateTime?>("SolucionadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Ticket")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Patrimonio", "Ticket")
+                        .IsUnique();
+
+                    b.ToTable("ChamadosGarantia");
+                });
+
+            modelBuilder.Entity("Estoque.Models.ConferenciaInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AbertaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("AbertaPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<DateTime?>("DecididaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DecididaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ConferenciasInventario");
+                });
+
+            modelBuilder.Entity("Estoque.Models.ContagemInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConferenciaInventarioId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ContadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ContadoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<int>("ProdutoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProdutoNome")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SaldoInicial")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Setor")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConferenciaInventarioId", "ProdutoId", "Setor")
+                        .IsUnique();
+
+                    b.ToTable("ContagensInventario");
+                });
+
+            modelBuilder.Entity("Estoque.Models.EquipamentoTi", b =>
+                {
+                    b.Property<string>("Patrimonio")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int?>("AtendimentoAbertoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChamadoGlpi")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("DevolvidoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateOnly?>("GarantiaAte")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Modelo")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)");
+
+                    b.Property<string>("NumeroSerie")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("ReferenciaGarantia")
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)");
+
+                    b.Property<string>("SetorDevolucao")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("UnidadeDevolucao")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Patrimonio");
+
+                    b.HasIndex("GarantiaAte");
+
+                    b.ToTable("EquipamentosTi");
+                });
+
+            modelBuilder.Entity("Estoque.Models.EstornoMovimentacao", b =>
+                {
+                    b.Property<int>("MovimentacaoOriginalId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int>("MovimentacaoCompensatoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Responsavel")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.HasKey("MovimentacaoOriginalId");
+
+                    b.HasIndex("MovimentacaoCompensatoriaId")
+                        .IsUnique();
+
+                    b.ToTable("EstornosMovimentacao");
+                });
+
+            modelBuilder.Entity("Estoque.Models.LocalPatrimonio", b =>
+                {
+                    b.Property<string>("Patrimonio")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("MovimentoReferenciaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Setor")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int?>("TransferenciaPendenteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Patrimonio");
+
+                    b.ToTable("LocaisPatrimonio");
+                });
+
+            modelBuilder.Entity("Estoque.Models.LoteMovimentacao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Responsavel")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LotesMovimentacao");
+                });
+
             modelBuilder.Entity("Estoque.Models.Movimentacao", b =>
                 {
                     b.Property<int>("Id")
@@ -203,6 +498,9 @@ namespace Estoque.Migrations
                     b.Property<string>("Foto")
                         .HasColumnType("longtext");
 
+                    b.Property<int?>("LoteMovimentacaoId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Patrimonio")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -211,6 +509,9 @@ namespace Estoque.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Quantidade")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SaidaOriginalId")
                         .HasColumnType("int");
 
                     b.Property<string>("Setor")
@@ -227,7 +528,12 @@ namespace Estoque.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("LoteMovimentacaoId");
+
                     b.HasIndex("ProdutoId");
+
+                    b.HasIndex("SaidaOriginalId")
+                        .IsUnique();
 
                     b.ToTable("Movimentacoes");
                 });
@@ -244,6 +550,7 @@ namespace Estoque.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<int>("Estoque")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("EstoqueMinimo")
@@ -265,6 +572,104 @@ namespace Estoque.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Produtos");
+                });
+
+            modelBuilder.Entity("Estoque.Models.TermoEquipamentosEmitido", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Documento")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<DateTime>("EmitidoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("EmitidoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<string>("NomeArquivo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("Patrimonios")
+                        .IsRequired()
+                        .HasMaxLength(6100)
+                        .HasColumnType("varchar(6100)");
+
+                    b.Property<string>("Responsavel")
+                        .IsRequired()
+                        .HasMaxLength(75)
+                        .HasColumnType("varchar(75)");
+
+                    b.Property<string>("Setor")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmitidoPor", "EmitidoEm");
+
+                    b.ToTable("TermosEquipamentosEmitidos");
+                });
+
+            modelBuilder.Entity("Estoque.Models.TransferenciaPatrimonio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Destino")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<DateTime?>("EncerradaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("EncerradaPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MovimentoReferenciaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Origem")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<string>("Patrimonio")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<DateTime>("SolicitadaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SolicitadaPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Patrimonio", "Id");
+
+                    b.ToTable("TransferenciasPatrimonio");
                 });
 
             modelBuilder.Entity("Estoque.Models.Usuario", b =>
@@ -289,6 +694,10 @@ namespace Estoque.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("NomeUsuario")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
                     b.Property<string>("Perfil")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -305,6 +714,9 @@ namespace Estoque.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("NomeUsuario")
+                        .IsUnique();
+
                     b.ToTable("Usuarios");
 
                     b.HasData(
@@ -316,11 +728,7 @@ namespace Estoque.Migrations
                             Email = "admin@admin.com",
                             Nome = "Administrador",
                             Perfil = "Admin",
-<<<<<<< HEAD
                             Senha = "$2a$11$iqnemr1P1zG6xv/Kfd5k4urvblE88BCQEpz93eZ2CvpSqF5ShlJMe"
-=======
-                            Senha = "$2a$11$F3lXosn2RKiD9HB5UTSZ/umW/yTvh7IEQaaYkot3a72rzQo2t1vy."
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
                         });
                 });
 
@@ -352,34 +760,59 @@ namespace Estoque.Migrations
                     b.ToTable("UsuarioLogs");
                 });
 
-            modelBuilder.Entity("Estoque.Models.AtualizacaoLida", b =>
+            modelBuilder.Entity("Estoque.Models.ContagemInventario", b =>
                 {
-                    b.HasOne("Estoque.Models.AtualizacaoSistema", "AtualizacaoSistema")
-                        .WithMany()
-                        .HasForeignKey("AtualizacaoSistemaId")
+                    b.HasOne("Estoque.Models.ConferenciaInventario", null)
+                        .WithMany("Contagens")
+                        .HasForeignKey("ConferenciaInventarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
 
-                    b.HasOne("Estoque.Models.Usuario", "Usuario")
+            modelBuilder.Entity("Estoque.Models.EstornoMovimentacao", b =>
+                {
+                    b.HasOne("Estoque.Models.Movimentacao", null)
                         .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("MovimentacaoCompensatoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("AtualizacaoSistema");
-
-                    b.Navigation("Usuario");
+                    b.HasOne("Estoque.Models.Movimentacao", null)
+                        .WithMany()
+                        .HasForeignKey("MovimentacaoOriginalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Estoque.Models.Movimentacao", b =>
                 {
+                    b.HasOne("Estoque.Models.LoteMovimentacao", null)
+                        .WithMany("Movimentacoes")
+                        .HasForeignKey("LoteMovimentacaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Estoque.Models.Produto", "Produto")
                         .WithMany("Movimentacoes")
                         .HasForeignKey("ProdutoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Estoque.Models.Movimentacao", null)
+                        .WithMany()
+                        .HasForeignKey("SaidaOriginalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Produto");
+                });
+
+            modelBuilder.Entity("Estoque.Models.ConferenciaInventario", b =>
+                {
+                    b.Navigation("Contagens");
+                });
+
+            modelBuilder.Entity("Estoque.Models.LoteMovimentacao", b =>
+                {
+                    b.Navigation("Movimentacoes");
                 });
 
             modelBuilder.Entity("Estoque.Models.Produto", b =>

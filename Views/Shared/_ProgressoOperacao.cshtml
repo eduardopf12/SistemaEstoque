@@ -1,0 +1,19 @@
+@model Estoque.Models.ProgressoOperacao
+<section class="studio-panel progresso-operacao mb-3" aria-label="Andamento da operação">
+    @if (Model.Encerrada != null)
+    {
+        <strong>@Model.Encerrada</strong>
+    }
+    else
+    {
+        <ol class="operation-steps">
+            @for (var i = 0; i < Model.Etapas.Count; i++)
+            {
+                <li class="@(i < Model.Atual ? "concluida" : i == Model.Atual ? "atual" : null)" aria-current="@(i == Model.Atual ? "step" : null)">
+                    <span><span class="visually-hidden">Etapa </span>@(i + 1)</span>@Model.Etapas[i]
+                </li>
+            }
+        </ol>
+    }
+    <p class="mb-0 small text-muted">@Model.ProximaAcao</p>
+</section>

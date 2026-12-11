@@ -1,0 +1,81 @@
+@model Estoque.Models.PainelDevolucao
+@{
+    ViewData["Title"] = "Devolução de equipamentos";
+    var devolvidos = Model.Itens.Count(item => item.DevolucaoId.HasValue);
+    var disponiveis = Model.Itens.Count(item => item.PodeDevolver);
+    var paraRevisar = Model.Itens.Count - devolvidos - disponiveis;
+}
+
+<header class="studio-page-heading">
+    <div>
+        <h1>Devolução de equipamentos</h1>
+        <p>@(Model.LoteId.HasValue ? $"Lote de saída #{Model.LoteId}" : $"Saída #{Model.SaidaId}") · @devolvidos devolvidos · @disponiveis aguardando devolução · @paraRevisar para revisar</p>
+    </div>
+    @if (Model.LoteId.HasValue)
+    {
+        <a asp-action="ComprovanteLote" asp-route-id="@Model.LoteId" class="btn btn-outline-secondary">Voltar ao lote</a>
+    }
+    else
+    {
+        <a asp-action="Details" asp-route-id="@Model.SaidaId" class="btn btn-outline-secondary">Voltar à saída</a>
+    }
+</header>
+@if (TempData["MovimentacaoErro"] is string erro)
+{
+    <p class="alert alert-danger" role="alert">@erro</p>
+}
+@if (TempData["MovimentacaoSucesso"] is string sucesso)
+{
+    <p class="alert alert-success" role="status">@sucesso</p>
+}
+
+<form asp-action="DevolverEquipamentos" method="post" class="studio-panel">
+    @if (Model.SaidaId.HasValue) { <input type="hidden" name="saidaId" value="@Model.SaidaId" /> }
+    @if (Model.LoteId.HasValue) { <input type="hidden" name="loteId" value="@Model.LoteId" /> }
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Receber</th><th scope="col">Patrimônio</th><th scope="col">Produto</th><th scope="col">Destino da saída</th><th scope="col">Situação</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Itens)
+            {
+                <tr>
+                    <td>
+                        @if (item.PodeDevolver)
+                        {
+                            <input type="checkbox" class="form-check-input" name="selecionados" value="@item.SaidaId" aria-label="Receber patrimônio @item.Patrimonio" />
+                        }
+                    </td>
+                    <td>@(item.Patrimonio.Length == 0 ? "Sem patrimônio" : item.Patrimonio)</td>
+                    <td>@item.Produto</td>
+                    <td>@item.Setor</td>
+                    <td>
+                        @if (item.DevolucaoId is int devolucaoId)
+                        {
+                            <a asp-action="Details" asp-route-id="@devolucaoId" class="studio-status studio-status-in">Devolvido</a>
+                        }
+                        else if (item.Impedimento is string impedimento)
+                        {
+                            <span class="text-danger">@impedimento</span>
+                        }
+                        else
+                        {
+                            <span class="studio-status studio-status-out">Aguardando devolução</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (disponiveis > 0)
+    {
+        <div class="p-3 d-flex align-items-end flex-wrap gap-2">
+            <div>
+                <label for="setorRecebimento" class="form-label">Setor de recebimento</label>
+                <input id="setorRecebimento" name="setorRecebimento" class="form-control" value="@Model.SetorRecebimento" maxlength="120" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Registrar devolução dos selecionados</button>
+        </div>
+        <p class="form-text px-3 pb-3 mb-0">Marque os equipamentos recebidos. Cada devolução gera uma entrada no estoque.</p>
+    }
+</form>

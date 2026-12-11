@@ -1,0 +1,82 @@
+@model Estoque.Models.Auditoria
+@{
+    string Campo(string? valor) => string.IsNullOrWhiteSpace(valor) ? "Não informado" : valor;
+    var alteracoes = Model.Motivo?.StartsWith(Estoque.Models.AlteracoesAuditoria.Marcador + "\n", StringComparison.Ordinal) == true
+        ? Model.Motivo.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray()
+        : Array.Empty<string>();
+    var foto = string.IsNullOrWhiteSpace(Model.FotoAuditoria) ? null : System.IO.Path.GetFileName(Model.FotoAuditoria);
+    var acao = Model.Acao?.Trim();
+    var rotuloAcao = acao?.ToUpperInvariant() switch
+    {
+        "CREATE" or "CRIOU" => "Criação",
+        "EDIT" or "UPDATE" or "EDITOU" => "Edição",
+        "DELETE" or "EXCLUIU" => "Exclusão",
+        _ => Campo(acao)
+    };
+    var tom = rotuloAcao switch
+    {
+        "Criação" => "studio-status-in",
+        "Exclusão" => "studio-status-out",
+        _ => "admin-tag"
+    };
+    var entidade = Model.Entidade == "Movimentacao" ? "Movimentação" : Campo(Model.Entidade);
+    var tipo = Model.Tipo == "Saida" ? "Saída" : Campo(Model.Tipo);
+    var assunto = string.IsNullOrWhiteSpace(Model.Produto) ? entidade : Model.Produto;
+}
+<div class="audit-record">
+    <div class="audit-record-summary ficha-destaque">
+        <div class="audit-record-tags">
+            <span class="studio-status @tom">@rotuloAcao</span>
+            <span>@entidade</span>
+        </div>
+        <h3>@assunto</h3>
+        <dl class="audit-record-meta">
+            <div><dt>Responsável</dt><dd>@Campo(Model.Usuario)</dd></div>
+            <div><dt>Data e hora</dt><dd><time datetime="@Model.Data.ToString("s")">@Model.Data.ToString("dd/MM/yyyy 'às' HH:mm")</time></dd></div>
+        </dl>
+    </div>
+
+    @if (alteracoes.Length > 0)
+    {
+        <section class="audit-record-section">
+            <h3>O que mudou</h3>
+            <ul class="audit-record-changes">
+                @foreach (var item in alteracoes)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </section>
+    }
+    <section class="audit-record-section">
+        <h3>Dados do registro</h3>
+        <dl class="audit-record-fields">
+            <div><dt>Tipo</dt><dd>@tipo</dd></div>
+            <div><dt>Quantidade registrada</dt><dd>@Model.Quantidade</dd></div>
+            <div><dt>Patrimônio</dt><dd class="audit-record-code">@Campo(Model.Patrimonio)</dd></div>
+        </dl>
+        @if (alteracoes.Length == 0)
+        {
+            <dl class="audit-record-note">
+                <dt>Motivo</dt><dd>@Campo(Model.Motivo)</dd>
+            </dl>
+        }
+    </section>
+    @if (!string.IsNullOrWhiteSpace(foto))
+    {
+        <section class="audit-record-section audit-record-attachment">
+            <h3>Foto do registro</h3>
+            <img class="auditoria-foto" src="@Url.Content("~/uploads/auditoria/" + Uri.EscapeDataString(foto))"
+                 alt="Imagem anexada ao registro de auditoria" loading="lazy" />
+            <p class="audit-record-missing" hidden>Foto indisponível.</p>
+        </section>
+    }
+
+    <details class="audit-record-technical">
+        <summary>Dados técnicos</summary>
+        <dl class="audit-record-fields">
+            <div><dt>Código da ação</dt><dd class="audit-record-code">@Campo(acao)</dd></div>
+            <div><dt>IP de origem</dt><dd class="audit-record-code">@Campo(Model.Ip)</dd></div>
+        </dl>
+    </details>
+</div>

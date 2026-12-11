@@ -3,17 +3,17 @@
 <h2>🔑 Alterar senha obrigatória</h2>
 
 <form asp-action="TrocarSenha" method="post">
-    <input type="hidden" asp-for="UsuarioId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="mb-3">
-        <label class="form-label">Nova Senha</label>
-        <input asp-for="NovaSenha" type="password" class="form-control" />
+        <label asp-for="NovaSenha" class="form-label">Nova senha</label>
+        <input asp-for="NovaSenha" type="password" autocomplete="new-password" class="form-control" />
         <span asp-validation-for="NovaSenha" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Confirmar Senha</label>
-        <input asp-for="ConfirmarSenha" type="password" class="form-control" />
+        <label asp-for="ConfirmarSenha" class="form-label">Confirmar senha</label>
+        <input asp-for="ConfirmarSenha" type="password" autocomplete="new-password" class="form-control" />
         <span asp-validation-for="ConfirmarSenha" class="text-danger"></span>
     </div>
 

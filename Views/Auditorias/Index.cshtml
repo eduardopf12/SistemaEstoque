@@ -1,183 +1,163 @@
-﻿@model IEnumerable<Estoque.Models.Auditoria>
-
+@model Estoque.Models.PainelAuditoria
 @{
     ViewData["Title"] = "Auditoria do Sistema";
+    var totalAvancados = (string.IsNullOrEmpty(Model.Entidade) ? 0 : 1)
+        + (Model.Inicio.HasValue || Model.Fim.HasValue ? 1 : 0);
+    var filtros = new Dictionary<string, string>
+    {
+        ["patrimonio"] = Model.Patrimonio, ["usuario"] = Model.Usuario, ["acao"] = Model.Acao, ["entidade"] = Model.Entidade,
+        ["inicio"] = Model.Inicio?.ToString("yyyy-MM-dd") ?? "", ["fim"] = Model.Fim?.ToString("yyyy-MM-dd") ?? ""
+    };
 }
 
-<!-- TÍTULO -->
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="fw-bold mb-0">📊 Auditoria do Sistema</h2>
-        <span class="text-muted">Registro de ações realizadas no sistema</span>
-    </div>
-</div>
-
-<!-- TABELA -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header fw-bold">
-        📋 Registros de Auditoria
-    </div>
-
-    <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Data</th>
-                    <th>Usuário</th>
-                    <th>Ação</th>
-                    <th>Entidade</th>
-                    <th>Detalhes</th>
-                    <th>Motivo</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @if (Model.Any())
+<header class="studio-page-heading">
+    <div><h1>Auditoria do Sistema</h1><p>Consulte o histórico de alterações e os responsáveis por cada ação.</p></div>
+</header>
+<form asp-action="Index" method="get" class="studio-panel admin-filter" data-loading-lista>
+    <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="row g-3">
+        <div class="col-md-3">
+            <label for="patrimonio" class="form-label">Patrimônio</label>
+            <input class="form-control" name="patrimonio" id="patrimonio" value="@Model.Patrimonio" maxlength="120" placeholder="Ex. 61-66291" />
+        </div>
+        <div class="col-md-3">
+            <label for="usuario" class="form-label">Responsável</label>
+            <input class="form-control" name="usuario" id="usuario" value="@Model.Usuario" maxlength="160" placeholder="Nome ou e-mail" />
+        </div>
+        <div class="col-md-3">
+            <label for="acao" class="form-label">Ação</label>
+            <select class="form-select" name="acao" id="acao">
+                <option value="">Todas as ações</option>
+                @foreach (var acao in Model.Acoes)
                 {
-                    foreach (var item in Model)
+                    <option value="@acao" selected="@(acao == Model.Acao ? "selected" : null)">@acao</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Limpar</a>
+        </div>
+    </div>
+    <details class="filtros-avancados" open="@(!ViewData.ModelState.IsValid)">
+        <summary class="studio-disclosure">Mais filtros @if (totalAvancados > 0) { <span class="studio-count">@totalAvancados ativos</span> }</summary>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label for="entidade" class="form-label">Entidade</label>
+                <select class="form-select" name="entidade" id="entidade">
+                    <option value="">Todas as entidades</option>
+                    @foreach (var entidade in Model.Entidades)
+                    {
+                        <option value="@entidade" selected="@(entidade == Model.Entidade ? "selected" : null)">@entidade</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-4"><label for="inicio" class="form-label">Data inicial</label><input id="inicio" name="inicio" type="date" class="form-control" value="@Model.Inicio?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-6 col-md-4"><label for="fim" class="form-label">Data final</label><input id="fim" name="fim" type="date" class="form-control" value="@Model.Fim?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary">Aplicar filtros</button></div>
+        </div>
+    </details>
+</form>
+<section class="studio-panel admin-results" aria-labelledby="registros-auditoria">
+    <div class="studio-panel-heading"><h2 id="registros-auditoria">Registros <span class="studio-count">@Model.Total</span></h2></div>
+    @if (Model.Registros.Count == 0)
+    {
+        <partial name="_EstadoLista" model='new Estoque.Models.EstadoLista("Nenhum registro corresponde aos filtros.", Url.Action("Index"), "Limpar filtros")' />
+    }
+    else
+    {
+        <div class="app-table-scroll" tabindex="0" role="region" aria-label="Registros de auditoria">
+            <table class="table table-hover align-middle mb-0 admin-table">
+                <thead><tr><th>Data</th><th>Responsável</th><th>Ação</th><th>Entidade / produto</th><th>Patrimônio</th><th><span class="visually-hidden">Detalhes</span></th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Registros)
                     {
                         <tr>
-                            <td>@item.Data.ToString("dd/MM/yyyy HH:mm")</td>
-
-                            <td class="fw-semibold">
-                                @item.Usuario
+                            <td data-label="Data"><time class="text-nowrap" datetime="@item.Data.ToString("s")">@item.Data.ToString("dd/MM/yyyy HH:mm")</time></td>
+                            <td class="fw-semibold" data-label="Responsável">@item.Usuario</td>
+                            <td data-label="Ação"><span class="studio-status @(item.Acao == "CREATE" ? "studio-status-in" : item.Acao == "DELETE" ? "studio-status-out" : "admin-tag")">@item.Acao</span></td>
+                            <td data-label="Entidade / produto"><div class="fw-semibold">@item.Entidade</div><small class="text-muted">@item.Produto</small></td>
+                            <td data-label="Patrimônio">
+                                @if (!string.IsNullOrWhiteSpace(item.Patrimonio) && item.Patrimonio != "-")
+                                {
+                                    <a asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@item.Patrimonio">@item.Patrimonio</a>
+                                }
                             </td>
-
-                            <td>
-                                <span class="badge
-                                            @(item.Acao == "CREATE" ? "bg-success" :
-                                                                            item.Acao == "EDIT" ? "bg-warning text-dark" :
-                                                                            item.Acao == "DELETE" ? "bg-danger" :
-                                                                                                    "bg-secondary")">
-                                    @item.Acao
-                                </span>
-                            </td>
-
-                            <td>@item.Entidade</td>
-
-                            <!-- BOTÃO VER -->
-                            <td>
-                                <button class="btn btn-sm btn-outline-info"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#detalhesModal"
-                                        data-detalhes="Produto: @item.Produto | Tipo: @item.Tipo | Quantidade: @item.Quantidade | Patrimônio: @item.Patrimonio"
-                                        data-imagem="@item.FotoAuditoria">
-                                    👁️ Ver
+                            <td class="text-end admin-actions">
+                                <button type="button" class="studio-icon-button registro-olho"
+                                        data-bs-toggle="modal" data-bs-target="#detalhesAuditoria"
+                                        data-registro="@item.Id" aria-label="Ver detalhes do registro @item.Id" title="Ver detalhes">
+                                    <span aria-hidden="true">👁️</span>
                                 </button>
-
-
-                            </td>
-
-                            <td class="fw-semibold text-danger">
-                                @item.Motivo
+                                <template id="auditoria-@item.Id">
+                                    <partial name="_DadosAuditoria" model="item" />
+                                    <a asp-action="Detalhes" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary mt-3">Abrir página do registro</a>
+                                </template>
                             </td>
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            Nenhum registro encontrado.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- MODAL DETALHES -->
-<div class="modal fade" id="detalhesModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
-
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title">📄 Detalhes da Auditoria</h5>
-                <button type="button"
-                        class="btn-close btn-close-white"
-                        data-bs-dismiss="modal"></button>
-            </div>
-
-            <!-- CORPO DO MODAL -->
-            <div class="modal-body d-flex flex-column align-items-center">
-
-                <!-- IMAGEM -->
-                <div class="mb-3 w-100 text-center">
-                    <img id="modalImagem"
-                         class="img-fluid rounded shadow d-none"
-                         style="max-height:250px;"
-                         alt="Imagem do produto">
-                </div>
-
-                <!-- DETALHES -->
-                <ul class="list-group w-100" id="modalDetalhesList"></ul>
-
-            </div>
-
-            <div class="modal-footer">
-                <button type="button"
-                        class="btn btn-secondary"
-                        data-bs-dismiss="modal">
-                    Fechar
-                </button>
-            </div>
-
+                </tbody>
+            </table>
         </div>
+        @if (Model.Paginas > 1)
+        {
+            <nav class="studio-panel-footer d-flex align-items-center flex-wrap gap-3" aria-label="Páginas de auditoria">
+                @if (Model.Pagina > 1) { <a asp-all-route-data="filtros" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+                <span>Página @Model.Pagina de @Model.Paginas</span>
+                @if (Model.Pagina < Model.Paginas) { <a asp-all-route-data="filtros" asp-route-pagina="@(Model.Pagina + 1)">Próxima</a> }
+            </nav>
+        }
+    }
+</section>
+
+
+<div class="modal fade audit-modal" id="detalhesAuditoria" tabindex="-1" aria-labelledby="tituloDetalhesAuditoria">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <section class="modal-content">
+            <div class="modal-header">
+                <div class="audit-modal-heading">
+                    <div class="audit-modal-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 4H6a2 2 0 0 0-2 2v14h16V6a2 2 0 0 0-2-2h-2M8 3h8v4H8zM8 11h8M8 15h5" />
+                        </svg>
+                    </div>
+                    <div><span class="audit-modal-label">Auditoria do sistema</span><h2 class="modal-title" id="tituloDetalhesAuditoria">Detalhes da auditoria</h2></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body" id="conteudoDetalhesAuditoria"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </section>
     </div>
 </div>
-
 
 @section Scripts {
-  
-<script>
-    const modal = document.getElementById('detalhesModal');
+    <script>
+        const modalAuditoria = document.getElementById("detalhesAuditoria");
+        const conteudoAuditoria = document.getElementById("conteudoDetalhesAuditoria");
+        modalAuditoria.addEventListener("show.bs.modal", event => {
+            const registro = event.relatedTarget?.dataset.registro;
+            const detalhes = document.getElementById("auditoria-" + registro);
+            if (!detalhes) {
+                event.preventDefault();
+                return;
+            }
 
-    modal.addEventListener('show.bs.modal', function (event) {
+            document.getElementById("tituloDetalhesAuditoria").textContent = "Registro #" + registro;
+            conteudoAuditoria.replaceChildren(detalhes.content.cloneNode(true));
+            const foto = conteudoAuditoria.querySelector(".auditoria-foto");
+            if (foto) {
+                const ocultarFoto = () => {
+                    foto.hidden = true;
+                    conteudoAuditoria.querySelector(".audit-record-missing").hidden = false;
+                };
+                foto.addEventListener("error", ocultarFoto, { once: true });
+                if (foto.complete && foto.naturalWidth === 0) ocultarFoto();
+            }
+        });
 
-        const button = event.relatedTarget;
-        if (!button) return;
-
-        const detalhes = button.dataset.detalhes;
-        const imagemNome = button.dataset.imagem;
-
-        const lista = document.getElementById('modalDetalhesList');
-        const img = document.getElementById('modalImagem');
-
-        // Limpa
-        lista.innerHTML = '';
-        img.classList.add('d-none');
-        img.src = '';
-
-        // Detalhes
-        if (detalhes) {
-            detalhes.split('|').forEach(item => {
-                const [k, v] = item.split(':');
-                const li = document.createElement('li');
-                li.className = 'list-group-item';
-                li.innerHTML = `<strong>${k.trim()}:</strong> ${v?.trim() ?? ''}`;
-                lista.appendChild(li);
-            });
-        }
-
-        // Imagem
-        if (imagemNome && imagemNome.trim() !== '') {
-                img.src = `/uploads/auditoria/${imagemNome}`;
-
-            img.classList.remove('d-none');
-
-            img.onerror = () => {
-                console.warn('Imagem não encontrada:', img.src);
-                img.classList.add('d-none');
-            };
-        }
-    });
-</script>
+        modalAuditoria.addEventListener("hidden.bs.modal", () => conteudoAuditoria.replaceChildren());
+    </script>
 }
-
-
-<<<<<<< HEAD
-
-=======
-}
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a

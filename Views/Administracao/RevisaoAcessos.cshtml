@@ -1,0 +1,71 @@
+@using Estoque.Models
+@model RevisaoAcessosDados
+@{ ViewData["Title"] = "Revisão de acessos"; }
+<header class="studio-page-heading">
+    <div><h1>Revisão de acessos</h1><p>Consulte a situação das contas, o último login e as permissões atribuídas pelo perfil.</p></div>
+    <a asp-controller="Account" asp-action="Index" class="btn btn-outline-secondary">Gerenciar usuários</a>
+</header>
+<form asp-action="RevisaoAcessos" method="get" class="studio-panel p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md"><label for="busca" class="form-label">Conta</label><input id="busca" name="busca" value="@Model.Busca" maxlength="160" placeholder="Nome, login ou e-mail" class="form-control" /></div>
+        <div class="col-md">
+            <label for="perfil" class="form-label">Perfil</label>
+            <select id="perfil" name="perfil" class="form-select">
+                <option value="">Todos os perfis</option>
+                @foreach (var perfil in Model.Perfis) { <option value="@perfil" selected="@(perfil == Model.Perfil)">@perfil</option> }
+            </select>
+        </div>
+        <div class="col-md">
+            <label for="situacao" class="form-label">Situação</label>
+            <select id="situacao" name="situacao" class="form-select">
+                <option value="">Todas</option>
+                <option value="ativos" selected="@(Model.Situacao == "ativos")">Ativas</option>
+                <option value="inativos" selected="@(Model.Situacao == "inativos")">Inativas</option>
+            </select>
+        </div>
+        <div class="col-md-auto"><button class="btn btn-primary" type="submit">Filtrar</button></div>
+    </div>
+</form>
+<section class="studio-panel">
+    <div class="studio-panel-heading"><h2>Contas <span class="studio-count">@Model.Total</span></h2></div>
+    @if (Model.Usuarios.Count == 0) { <p class="studio-panel-message">Nenhuma conta encontrada.</p> }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Conta</th><th>Perfil</th><th>Situação</th><th>Último login</th><th>Permissões</th><th>Ações</th></tr></thead>
+                <tbody>
+                @foreach (var usuario in Model.Usuarios)
+                {
+                    var permissoes = PermissoesEstoque.AcessosDoPerfil(usuario.Perfil);
+                    <tr>
+                        <td><strong>@usuario.Nome</strong><div class="small text-body-secondary">@usuario.Email</div></td>
+                        <td>@usuario.Perfil</td>
+                        <td><span class="studio-status @(usuario.Ativo ? "studio-status-in" : "studio-status-out")">@(usuario.Ativo ? "Ativa" : "Inativa")</span></td>
+                        <td>@(usuario.UltimoLogin?.ToString("dd/MM/yyyy HH:mm") ?? "Sem acesso registrado")</td>
+                        <td>
+                            @if (!usuario.Ativo) { <span>Conta sem acesso</span> }
+                            else if (permissoes.Length == 0) { <span>Perfil sem permissões definidas</span> }
+                            else
+                            {
+                                <details><summary>Ver @permissoes.Length permissões</summary>
+                                    <ul class="small mb-0 mt-1 ps-3">@foreach (var permissao in permissoes) { <li>@permissao</li> }</ul>
+                                </details>
+                            }
+                        </td>
+                        <td><a asp-controller="Account" asp-action="Edit" asp-route-id="@usuario.Id" class="btn btn-sm btn-outline-primary">Revisar conta</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.Paginas > 1)
+    {
+        <nav class="p-3 d-flex gap-3" aria-label="Páginas de acessos">
+            @if (Model.Pagina > 1) { <a asp-action="RevisaoAcessos" asp-route-busca="@Model.Busca" asp-route-perfil="@Model.Perfil" asp-route-situacao="@Model.Situacao" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+            <span>Página @Model.Pagina de @Model.Paginas</span>
+            @if (Model.Pagina < Model.Paginas) { <a asp-action="RevisaoAcessos" asp-route-busca="@Model.Busca" asp-route-perfil="@Model.Perfil" asp-route-situacao="@Model.Situacao" asp-route-pagina="@(Model.Pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>

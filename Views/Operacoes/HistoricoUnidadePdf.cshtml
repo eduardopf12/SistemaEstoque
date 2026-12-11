@@ -1,0 +1,60 @@
+@model Estoque.Models.HistoricoUnidadeDados
+@{
+    Layout = null;
+    string desde = ViewBag.Desde ?? "Sem data inicial";
+    string ate = ViewBag.Ate ?? "Sem data final";
+}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <title>Histórico por unidade</title>
+    <style>
+        @@page { size: A4 landscape; margin: 12mm; }
+        body { font: 12px Arial, sans-serif; color: #14283b; }
+        h1 { margin: 0 0 6px; } h2 { margin: 18px 0 6px; font-size: 16px; }
+        table { border-collapse: collapse; width: 100%; }
+        thead { display: table-header-group; } tr { page-break-inside: avoid; }
+        td, th { padding: 6px; border: 1px solid #d4dce5; text-align: left; word-break: break-word; }
+        th { background: #edf2f8; } .data { white-space: nowrap; }
+        .impressao { margin-bottom: 16px; }
+        @@media print { .impressao { display: none; } }
+    </style>
+</head>
+<body>
+    @if (ViewBag.ModoImpressao == true)
+    {
+        <div class="impressao"><button type="button" onclick="window.print()">Imprimir ou salvar como PDF</button></div>
+    }
+    <h1>Histórico por unidade</h1>
+    <p><strong>@ViewBag.Unidade</strong> · @desde até @ate</p>
+    <h2>Movimentações no período (@Model.Total)</h2>
+    @if (Model.Eventos.Count == 0) { <p>Nenhum lançamento neste período.</p> }
+    else
+    {
+        <table>
+            <thead><tr><th>Data</th><th>Movimentação</th><th>Patrimônio</th><th>Produto</th><th>Local</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Eventos)
+            {
+                <tr><td class="data">@item.Data.ToString("dd/MM/yyyy HH:mm")</td><td>@item.Acao</td><td>@item.Patrimonio</td><td>@item.Produto</td><td>@item.Local</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+    <h2>Patrimônios localizados na unidade (@Model.Atuais.Count)</h2>
+    @if (Model.Atuais.Count == 0) { <p>Nenhum patrimônio localizado nesta unidade.</p> }
+    else
+    {
+        <table>
+            <thead><tr><th>Patrimônio</th><th>Produto</th><th>Setor</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Atuais)
+            {
+                <tr><td>@item.Codigo</td><td>@item.Produto</td><td>@item.Setor</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+</body>
+</html>

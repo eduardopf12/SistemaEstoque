@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Estoque.Models
@@ -32,6 +32,12 @@ namespace Estoque.Models
         // ✅ Apenas para upload no formulário, não será mapeado no banco
         [NotMapped]
         public IFormFile? FotoUpload { get; set; }
+
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public int? LoteMovimentacaoId { get; set; }
+
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public int? SaidaOriginalId { get; set; }
 
         public DateTime Data { get; set; } = DateTime.Now;
 

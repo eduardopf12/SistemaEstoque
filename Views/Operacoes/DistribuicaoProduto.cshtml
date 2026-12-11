@@ -1,0 +1,31 @@
+@model IReadOnlyList<Estoque.Models.PatrimonioPorSetor>
+@{
+    ViewData["Title"] = "Distribuição por setor e unidade";
+    var grupos = Model.GroupBy(p => new { p.Setor, p.Unidade }).OrderBy(g => g.Key.Unidade).ThenBy(g => g.Key.Setor);
+}
+<header class="studio-page-heading">
+    <div><h1>Distribuição por setor e unidade</h1><p>@ViewBag.ProdutoNome · @Model.Count patrimônios localizados</p></div>
+    <a asp-controller="Produtos" asp-action="Detalhes" asp-route-id="@ViewBag.ProdutoId" class="btn btn-outline-secondary">Voltar ao produto</a>
+</header>
+@if (Model.Count == 0)
+{
+    <p class="studio-panel p-3">Nenhum patrimônio deste produto tem localização registrada.</p>
+}
+@foreach (var grupo in grupos)
+{
+    <details class="studio-panel mb-2">
+        <summary class="studio-panel-heading fw-semibold">@grupo.Key.Setor
+            @if (!string.IsNullOrWhiteSpace(grupo.Key.Unidade)) { <span> · @grupo.Key.Unidade</span> }
+            <span class="studio-count">@grupo.Count()</span>
+        </summary>
+        <ul class="list-group list-group-flush">
+            @foreach (var item in grupo)
+            {
+                <li class="list-group-item">
+                    <a asp-action="Patrimonio" asp-route-patrimonio="@item.Codigo">@item.Codigo</a>
+                    @if (item.DestinoPendente != null) { <span class="small text-body-secondary"> · Aguardando recebimento em @item.DestinoPendente</span> }
+                </li>
+            }
+        </ul>
+    </details>
+}

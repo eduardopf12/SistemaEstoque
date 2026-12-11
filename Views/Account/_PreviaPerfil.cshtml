@@ -1,0 +1,12 @@
+@model string
+@{
+    var perfis = new[] { "Admin", "Gerente", "Operador", "Usuario", "Visualizador", "Conferente", "Recebedor" };
+    var acessos = perfis.ToDictionary(p => p, p => Estoque.Models.PermissoesEstoque.AcessosDoPerfil(p));
+}
+<div class="studio-panel p-3 mt-2" id="previa-perfil" data-original="@Model">
+    <strong class="d-block mb-2">Permissões do perfil selecionado</strong>
+    <ul class="small mb-2 ps-3" id="perfil-acessos"></ul>
+    <div id="perfil-alteracoes" class="small text-muted" aria-live="polite"></div>
+</div>
+<script type="application/json" id="perfil-dados">@Json.Serialize(acessos)</script>
+<script src="~/js/previa-perfil.js" asp-append-version="true" defer></script>

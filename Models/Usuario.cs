@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Estoque.Models
 {
@@ -12,6 +12,9 @@ namespace Estoque.Models
 
         [Required]
         public string Email { get; set; }
+
+        [MaxLength(40)]
+        public string? NomeUsuario { get; set; }
 
         [Required]
         public string Senha { get; set; }

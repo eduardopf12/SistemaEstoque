@@ -1,0 +1,54 @@
+@using Estoque.Models
+@model EnvioTransferenciasLote
+@{ ViewData["Title"] = "Enviar transferências em lote"; }
+<nav class="ficha-voltar" aria-label="Navegação da transferência em lote">
+    <a asp-action="Transferencias"><span aria-hidden="true">←</span> Voltar às transferências</a>
+</nav>
+<header class="ficha-resumo">
+    <h1 class="ficha-titulo">Enviar transferências em lote</h1>
+    <p class="ficha-subtitulo">Envie até 50 patrimônios para a mesma unidade ou setor.</p>
+</header>
+<form asp-action="EnviarTransferenciaEmLote" method="post" class="studio-panel admin-filter">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <label asp-for="Origem" class="form-label">Origem esperada (opcional)</label>
+            <input asp-for="Origem" class="form-control mb-3" maxlength="120" />
+            <partial name="_LocaisSejus" model='"Origem"' />
+            <label asp-for="Destino" class="form-label">Unidade ou setor de destino</label>
+            <input asp-for="Destino" class="form-control" maxlength="120" required />
+            <div class="form-text">Digite o destino ou escolha no catálogo.</div>
+            <partial name="_LocaisSejus" model='"Destino"' />
+        </div>
+        <div class="col-lg-7">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <label asp-for="Patrimonios" class="form-label mb-0">Patrimônios</label>
+            </div>
+            <textarea asp-for="Patrimonios" class="form-control" rows="7" maxlength="6100" aria-describedby="ajudaEnvio" required></textarea>
+            <div class="form-text" id="ajudaEnvio">Digite ou cole um patrimônio por linha. Códigos repetidos são considerados uma vez.</div>
+        </div>
+        <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+            <button type="submit" name="conferir" value="true" class="btn btn-outline-primary">Conferir patrimônios</button>
+            <button type="submit" class="btn btn-primary">Registrar envio em lote</button>
+            <span class="text-body-secondary">O setor atual muda após a confirmação do recebimento.</span>
+        </div>
+    </div>
+</form>
+
+@if (ViewBag.ConferenciaEnvio is IReadOnlyList<(string Codigo, string? Origem, string? Erro)> previa)
+{
+    <section class="studio-panel mt-3">
+        <div class="studio-panel-heading"><h2>Conferência para @Model.Destino</h2><span>@previa.Count(item => item.Erro == null) aptos de @previa.Count</span></div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>Patrimônio</th><th>Origem atual</th><th>Situação</th></tr></thead>
+                <tbody>
+                @foreach (var item in previa)
+                {
+                    <tr><td>@item.Codigo</td><td>@(item.Origem ?? "Sem localização")</td><td>@(item.Erro ?? "Pronto para enviar")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

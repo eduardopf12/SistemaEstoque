@@ -1,0 +1,8 @@
+@model Estoque.Models.EstadoLista
+<div class="studio-panel-message d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>@Model.Mensagem</span>
+    @if (!string.IsNullOrWhiteSpace(Model.Url) && !string.IsNullOrWhiteSpace(Model.Acao))
+    {
+        <a href="@Model.Url" class="btn btn-sm btn-outline-secondary">@Model.Acao</a>
+    }
+</div>

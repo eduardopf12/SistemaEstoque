@@ -1,0 +1,9 @@
+@model Estoque.Models.ChamadoGarantia
+@{
+    bool solucionado = Model.SolucionadoEm.HasValue;
+}
+<span class="studio-status @(solucionado ? "studio-status-in" : "admin-tag")">@(solucionado ? "Solucionado" : "Aberto")</span>
+@if (Model.SolucionadoEm is { } data)
+{
+    <small class="d-block text-body-secondary">@data.ToString("dd/MM/yyyy HH:mm")</small>
+}

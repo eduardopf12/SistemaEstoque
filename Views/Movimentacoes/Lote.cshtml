@@ -1,0 +1,108 @@
+@using Estoque.Models
+@model FormularioMovimentacaoLote
+@{
+    ViewData["Title"] = "Movimentação em lote";
+    var produtos = ViewBag.ProdutosLote as IReadOnlyList<ProdutoSaldo> ?? Array.Empty<ProdutoSaldo>();
+}
+<header class="studio-page-heading">
+    <div><h1>Movimentação em lote</h1><p>Registre até 50 itens em uma entrada ou saída para o mesmo setor.</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Movimentações</a>
+</header>
+
+<form asp-action="Lote" method="post" id="formLote" data-consulta="@Url.Action("ProdutoDoPatrimonio")">
+    <section class="card card-body mb-3">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Tipo" class="form-label">Tipo</label>
+                <select asp-for="Tipo" class="form-select"><option value="Entrada">Entrada</option><option value="Saida">Saída</option></select>
+            </div>
+            <div class="col-md">
+                <label asp-for="Setor" class="form-label">Unidade ou setor responsável</label>
+                <input asp-for="Setor" class="form-control" maxlength="120" required />
+                <div class="form-text">Digite o nome ou escolha no catálogo.</div>
+                <partial name="_LocaisSejus" model=' "Setor" ' />
+            </div>
+        </div>
+    </section>
+    <section class="studio-panel mb-3">
+        <div class="studio-panel-heading">
+            <div><h2>Itens</h2><p>Use quantidade 1 quando informar um patrimônio.</p></div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-outline-secondary" type="button" id="adicionarLote">Adicionar item</button>
+            </div>
+        </div>
+        <details class="px-3 pb-3">
+            <summary class="fw-semibold">Colar patrimônios</summary>
+            <label for="patrimoniosLote" class="form-label mt-2">Patrimônios da movimentação</label>
+            <textarea id="patrimoniosLote" class="form-control" rows="3" maxlength="6100" placeholder="Um patrimônio por linha"></textarea>
+            <button type="button" id="importarPatrimoniosLote" class="btn btn-sm btn-outline-primary mt-2">Incluir patrimônios nas linhas</button>
+        </details>
+        <div id="linhasLote" class="mov-lote-linhas">
+        @for (var i = 0; i < Math.Min(Model.Itens.Count, 50); i++)
+        {
+            <div class="mov-lote-linha">
+                <label><span>Produto</span>
+                    <select asp-for="Itens[i].ProdutoId" data-campo="ProdutoId" class="form-select" required>
+                        <option value="">Selecione</option>
+                        @foreach (var p in produtos) { <option value="@p.Id" data-saldo="@p.Estoque">@p.Nome</option> }
+                    </select>
+                </label>
+                <label><span>Quantidade</span><input asp-for="Itens[i].Quantidade" data-campo="Quantidade" class="form-control" type="number" min="1" required /></label>
+                <label><span>Patrimônio</span><input asp-for="Itens[i].Patrimonio" data-campo="Patrimonio" class="form-control" maxlength="120" /></label>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-remover>Remover</button>
+                <small class="mov-previa" aria-live="polite"></small>
+            </div>
+        }
+        </div>
+        <p class="px-3 pb-2 mb-0 text-muted small" id="loteAviso" role="status"></p>
+    </section>
+    <div asp-validation-summary="All" class="text-danger mb-2" role="alert"></div>
+    @if (ViewBag.PreviaLote is IReadOnlyList<PreviaSaldoLote> previa)
+    {
+        <section class="studio-panel mb-3" id="previaLote">
+                        <div class="studio-panel-heading">
+                <div>
+                    <h2>@(Model.Tipo == "Saida" ? "Prévia da saída" : "Prévia da entrada")</h2>
+                    <p>Setor @(Model.Tipo == "Saida" ? "de destino" : "responsável") · @Model.Setor</p>
+                    @if (previa.Count > 0)
+                    {
+                        <p class="mb-0">@string.Join(" + ", previa.Select(p => $"{p.Quantidade} × {p.Produto}"))</p>
+                    }
+                </div>
+                <span class="studio-count">@previa.Sum(p => p.Quantidade) unidades</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Produto</th><th>Quantidade no lote</th><th>Saldo atual</th><th>Saldo após o lote</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in previa)
+                    {
+                        <tr><td>@item.Produto</td><td>@item.Quantidade</td><td>@item.SaldoAtual</td><td class="@(item.SaldoPrevisto is < 0 or > int.MaxValue ? "text-danger fw-semibold" : "")">@item.SaldoPrevisto</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" name="conferir" value="true" class="btn btn-outline-primary" formnovalidate>Ver prévia e conferir</button>
+        <button type="submit" class="btn btn-primary">Confirmar lote</button>
+        <button type="submit" name="EmitirTermo" value="true" class="btn btn-outline-primary">Registrar lote e emitir termo</button>
+    </div>
+
+</form>
+<template id="modeloLinhaLote">
+    <div class="mov-lote-linha">
+        <label><span>Produto</span>
+            <select data-campo="ProdutoId" class="form-select" required>
+                <option value="">Selecione</option>
+                @foreach (var p in produtos) { <option value="@p.Id" data-saldo="@p.Estoque">@p.Nome</option> }
+            </select>
+        </label>
+        <label><span>Quantidade</span><input data-campo="Quantidade" class="form-control" type="number" min="1" required value="1" /></label>
+        <label><span>Patrimônio</span><input data-campo="Patrimonio" class="form-control" maxlength="120" /></label>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-remover>Remover</button>
+        <small class="mov-previa" aria-live="polite"></small>
+    </div>
+</template>
+@section Scripts { <script src="~/js/movimentacao-lote.js" asp-append-version="true"></script> }

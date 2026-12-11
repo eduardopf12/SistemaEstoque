@@ -1,0 +1,25 @@
+@model Estoque.Models.TermoTransferenciaDados
+@{ Layout = null; }
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Termo de transferência #@Model.Transferencia.Id</title>
+<style>
+    body { font: 12pt Arial, sans-serif; color: #172236; }
+    header { border-bottom: 2px solid #263753; padding: 0 0 14px; line-height: 1.45; }
+    .termo-titulo { font-size: 19pt; margin: 24px 0 14px; }
+    .termo-dados { margin: 0; font-size: 0; }
+    .termo-dados div { display: inline-block; vertical-align: top; width: 46%; border-top: 1px solid #ccd3dd; padding: 10px 2% 10px 0; font-size: 12pt; page-break-inside: avoid; }
+    dt { font-size: 10pt; font-weight: bold; color: #43516a; }
+    dd { margin: 4px 0 0; word-wrap: break-word; }
+    .assinaturas { margin-top: 74px; width: 100%; table-layout: fixed; border-spacing: 20px 0; }
+    .assinaturas td { border-top: 1px solid #5c6879; padding-top: 8px; text-align: center; font-size: 10pt; }
+</style>
+</head>
+<body>
+<header><strong>@Estoque.Models.AutorizacaoEquipamentos.Governo</strong><br />@Estoque.Models.AutorizacaoEquipamentos.Secretaria</header>
+<partial name="_DadosTermoTransferencia" model="Model" />
+<table class="assinaturas"><tr><td>Responsável pelo envio</td><td>Responsável pelo recebimento</td></tr></table>
+</body>
+</html>

@@ -1,0 +1,90 @@
+@model Estoque.Models.ConsultaGarantias
+@{
+    ViewData["Title"] = "Chamados de garantia";
+    var hoje = DateOnly.FromDateTime(DateTime.Today);
+    var filtros = new (string Valor, string Nome, int Total)[]
+    {
+        ("abertos", "Abertos", Model.Abertos),
+        ("solucionados", "Solucionados", Model.Solucionados),
+        ("atrasados", "Em atraso", Model.Atrasados),
+        ("todos", "Todos", Model.Abertos + Model.Solucionados)
+    };
+    bool podeSolucionar = Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Movimentar);
+}
+<header class="studio-page-heading">
+    <div><h1>Chamados de garantia</h1><p>Consulte os tickets registrados junto ao fabricante.</p></div>
+</header>
+@if (TempData["GarantiaSucesso"] is string sucessoGarantia) { <p class="alert alert-success" role="status">@sucessoGarantia</p> }
+<form asp-action="Garantias" method="get" class="studio-panel p-3 mb-3">
+    <input type="hidden" name="situacao" value="@Model.Situacao" />
+    <label for="busca" class="form-label fw-semibold">Buscar por patrimônio, equipamento ou ticket</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input type="search" id="busca" name="busca" value="@Model.Busca" maxlength="120" class="form-control w-auto flex-grow-1" />
+        <button class="btn btn-primary">Buscar</button>
+        @if (Model.Busca.Length > 0) { <a asp-action="Garantias" class="btn btn-outline-secondary">Limpar</a> }
+    </div>
+    @Html.ValidationMessage("busca", null, new { @class = "text-danger" })
+</form>
+@if (Model.ModeloEncontrado != null)
+{
+    <section class="studio-panel p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <strong>@Model.ModeloEncontrado</strong>
+        <a asp-action="Patrimonio" asp-route-patrimonio="@Model.Busca" asp-fragment="dados-ti" class="btn btn-outline-primary">Abrir chamados na ficha</a>
+    </section>
+}
+<section class="studio-panel">
+        <div class="studio-panel-heading">
+        <h2>Fila de garantias</h2>
+        <nav class="d-flex flex-wrap gap-2" aria-label="Situação dos chamados">
+            @foreach (var filtro in filtros)
+            {
+                var ativo = Model.Situacao == filtro.Valor;
+                <a asp-action="Garantias" asp-route-busca="@Model.Busca" asp-route-situacao="@filtro.Valor"
+                   aria-current="@(ativo ? "page" : null)" class="btn btn-sm @(ativo ? "btn-primary" : "btn-outline-secondary")">@filtro.Nome (@filtro.Total)</a>
+            }
+        </nav>
+    </div>
+    @if (Model.Chamados.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhum ticket corresponde à busca e à situação escolhida. Para cadastrar, busque pelo número exato do patrimônio e abra a ficha.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th scope="col">Patrimônio</th><th scope="col">Equipamento</th><th scope="col">Ticket</th><th scope="col">Data de abertura</th><th scope="col">Situação</th><th scope="col">Tempo em aberto</th><th scope="col">Ações</th></tr></thead>
+                <tbody>
+                @foreach (var chamado in Model.Chamados)
+                {
+                    <tr><td><a asp-action="Patrimonio" asp-route-patrimonio="@chamado.Patrimonio" asp-fragment="dados-ti">@chamado.Patrimonio</a></td><td>@chamado.Equipamento</td><td>@chamado.Ticket</td><td>@chamado.DataAbertura.ToString("dd/MM/yyyy")</td><td><partial name="_SituacaoChamadoGarantia" model="chamado" /></td>
+                        <td>
+                            @if (chamado.SolucionadoEm == null)
+                            {
+                                var dias = Math.Max(0, hoje.DayNumber - chamado.DataAbertura.DayNumber);
+                                <span>@(dias == 0 ? "Hoje" : dias == 1 ? "1 dia" : $"{dias} dias")</span>
+                            }
+                            else { <span class="text-body-secondary">—</span> }
+                        </td>
+                        <td>
+                            @if (podeSolucionar && chamado.SolucionadoEm == null)
+                            {
+                                <form asp-action="SolucionarChamadoGarantia" asp-route-id="@chamado.Id" method="post">
+                                    <input type="hidden" name="voltarParaLista" value="true" /><input type="hidden" name="busca" value="@Model.Busca" /> <input type="hidden" name="situacao" value="@Model.Situacao" /> <input type="hidden" name="pagina" value="@Model.Pagina" />
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">Marcar como solucionado</button>
+                                </form>
+                            }
+                        </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.TotalPaginas > 1)
+    {
+        <nav class="studio-panel-footer d-flex flex-wrap gap-3" aria-label="Páginas de chamados">
+            @if (Model.Pagina > 1) { <a asp-route-busca="@Model.Busca" asp-route-situacao="@Model.Situacao" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+            <span>Página @Model.Pagina de @Model.TotalPaginas</span>
+            @if (Model.Pagina < Model.TotalPaginas) { <a asp-route-busca="@Model.Busca" asp-route-situacao="@Model.Situacao" asp-route-pagina="@(Model.Pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>

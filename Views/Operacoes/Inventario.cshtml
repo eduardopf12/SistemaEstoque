@@ -1,0 +1,39 @@
+@using Estoque.Models
+@model IReadOnlyList<ConferenciaInventario>
+@{
+    ViewData["Title"] = "Conferência de inventário";
+}
+
+<header class="studio-page-heading"><div><h1>Conferência de inventário</h1><p>Registre o que foi contado em cada setor e envie as divergências para revisão.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Operações</a>    @if (ViewBag.EmRevisao == true) { <a asp-action="Inventario" class="btn btn-outline-secondary">Em revisão · Ver todos os inventários</a> }
+</header>
+<partial name="_Mensagem" />
+@if (PermissoesEstoque.Pode(User, PermissoesEstoque.Conferir)) {
+<form asp-action="AbrirConferencia" method="post" class="card card-body mb-4">
+    <label for="nome" class="form-label">Nome da nova conferência</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input id="nome" name="nome" class="form-control w-auto flex-grow-1" placeholder="Ex.: inventário mensal" required maxlength="120" />
+        <button type="submit" class="btn btn-primary">Abrir conferência</button>
+    </div>
+</form>
+}
+<section class="studio-panel">
+    <div class="studio-panel-heading"><h2>Conferências recentes</h2></div>
+    @if (Model.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma conferência registrada.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Conferência</th><th>Responsável</th><th>Abertura</th><th>Situação</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr><td><a asp-action="Conferencia" asp-route-id="@item.Id" asp-route-produtoId="@(item.Estado == EstadoConferencia.Contagem ? ViewBag.ProdutoSelecionado : null)">@item.Nome</a></td><td>@item.AbertaPor</td><td>@item.AbertaEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(item.Estado == EstadoConferencia.Revisao ? "Em revisão" : item.Estado.ToString())</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

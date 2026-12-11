@@ -1,4 +1,4 @@
-﻿@model Estoque.Models.Produto
+@model Estoque.Models.Produto
 
 <div class="mb-4">
     <h2 class="fw-bold">✏️ Editar Produto</h2>
@@ -31,41 +31,16 @@
                         <span asp-validation-for="Descricao" class="text-danger"></span>
                     </div>
 
-<<<<<<< HEAD
-                    <!-- ESTOQUE (FIXO) -->
                     <div class="mb-3">
-                        <label asp-for="Estoque" class="form-label fw-semibold">Estoque</label>
-
-                        <!-- Apenas visual -->
-                        <input type="text"
-                               class="form-control"
-                               value="1"
-                               readonly />
-
-                        <!-- Valor real enviado no POST -->
-                        <input type="hidden" asp-for="Estoque" value="1" />
-
-=======
-                    <!-- ESTOQUE -->
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Estoque</label>
-                        <input asp-for="Estoque" type="number" class="form-control" id="estoqueInput" />
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                        <span asp-validation-for="Estoque" class="text-danger"></span>
+                        <p class="mb-1"><strong>Saldo atual:</strong> @Model.Estoque</p>
+                        <p class="form-text">Use uma movimentação ou um ajuste de estoque para alterar o saldo.</p>
                     </div>
 
-                    <!-- QUANTIDADE -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Quantidade</label>
-                        <input asp-for="Quantidade" type="number" class="form-control" />
-                        <span asp-validation-for="Quantidade" class="text-danger"></span>
-                    </div>
-
-                    <!-- MOTIVO -->
-                    <div class="mb-3" id="motivoContainer" style="display:none;">
-                        <label class="form-label fw-semibold">Motivo do Zeramento</label>
-                        <input asp-for="Motivo" class="form-control" placeholder="Informe o motivo do zeramento" />
-                        <span asp-validation-for="Motivo" class="text-danger"></span>
+                        <label asp-for="EstoqueMinimo" class="form-label">Estoque mínimo</label>
+                        <input asp-for="EstoqueMinimo" type="number" min="1" step="1" class="form-control" aria-describedby="estoque-minimo-ajuda" />
+                        <div id="estoque-minimo-ajuda" class="form-text">O alerta aparece quando o saldo atinge esse valor ou fica abaixo dele.</div>
+                        <span asp-validation-for="EstoqueMinimo" class="text-danger"></span>
                     </div>
 
                     <!-- FOTO -->
@@ -117,16 +92,6 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-        // Mostrar motivo dinamicamente se estoque for 0
-        const estoqueInput = document.getElementById('estoqueInput');
-        const motivoContainer = document.getElementById('motivoContainer');
-
-        function toggleMotivo() {
-            motivoContainer.style.display = parseInt(estoqueInput.value) === 0 ? 'block' : 'none';
-        }
-        estoqueInput.addEventListener('input', toggleMotivo);
-        toggleMotivo();
-
         // Preview foto
         function previewFoto(input) {
             const img = document.getElementById("previewImagem");

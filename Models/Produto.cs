@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Http;
 
@@ -27,18 +27,16 @@ namespace Estoque.Models
         // Motivo só obrigatório em edição/zerar estoque
         [NotMapped]
         public string Motivo { get; set; } = string.Empty;
-        public int EstoqueMinimo { get; set; } // novo campo
+        [Range(1, int.MaxValue, ErrorMessage = "Informe um estoque mínimo de pelo menos 1 unidade.")]
+        public int EstoqueMinimo { get; set; } = 1;
         public ICollection<Movimentacao>? Movimentacoes { get; set; }
         public string? Patrimonio { get; set; } // nullable, se alguns produtos não tiverem
 
-<<<<<<< HEAD
         [NotMapped]
         public int QuantidadeDisponivel => Estoque - Quantidade;
 
 
 
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
 
     }
 }

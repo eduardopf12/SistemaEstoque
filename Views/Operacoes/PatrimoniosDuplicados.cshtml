@@ -1,0 +1,71 @@
+@model Estoque.Models.PatrimoniosDuplicadosDados
+@{
+    ViewData["Title"] = "Possíveis patrimônios duplicados";
+}
+<header class="studio-page-heading">
+    <div><h1>Possíveis patrimônios duplicados</h1><p>Compare números equivalentes gravados em formatos diferentes, como 61-66291 e 61000000066291.</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Voltar às operações</a>
+</header>
+<form asp-action="PatrimoniosDuplicados" method="get" class="studio-panel p-3 mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-md">
+            <label for="busca" class="form-label">Patrimônio ou produto</label>
+            <input id="busca" name="busca" value="@Model.Busca" maxlength="120" class="form-control" />
+        </div>
+        <div class="col-md-auto form-check ms-3 mb-2">
+            <input id="somenteProdutosDiferentes" name="somenteProdutosDiferentes" value="true" type="checkbox"
+                   class="form-check-input" checked="@Model.SomenteProdutosDiferentes" />
+            <label for="somenteProdutosDiferentes" class="form-check-label">Somente vínculos com produtos diferentes</label>
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-primary" type="submit">Buscar</button>
+            <a asp-action="PatrimoniosDuplicados" class="btn btn-outline-secondary">Limpar</a>
+        </div>
+    </div>
+</form>
+<section class="studio-panel">
+    <div class="studio-panel-heading"><h2>Grupos para conferir <span class="studio-count">@Model.Total</span></h2></div>
+    @if (Model.Itens.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma combinação encontrada para estes filtros.</p>
+    }
+    @foreach (var item in Model.Itens)
+    {
+        <details class="border-top">
+            <summary class="studio-panel-heading">
+                <strong>@item.Referencia</strong>
+                <span class="studio-status @(item.ProdutosDiferentes ? "studio-status-out" : "admin-tag")">@(item.ProdutosDiferentes ? "Produtos diferentes" : "Formatos diferentes")</span>
+            </summary>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>Formato registrado</th><th>Produto</th><th>Registro</th></tr></thead>
+                    <tbody>
+                    @foreach (var vinculo in item.Vinculos)
+                    {
+                        <tr>
+                            <td><a asp-action="Patrimonio" asp-route-patrimonio="@vinculo.Codigo">@vinculo.Codigo</a></td>
+                            <td><a asp-controller="Produtos" asp-action="Detalhes" asp-route-id="@vinculo.ProdutoId">@vinculo.Produto</a></td>
+                            <td>
+                                @if (vinculo.MovimentacaoId is int id)
+                                {
+                                    <a asp-controller="Movimentacoes" asp-action="Details" asp-route-id="@id">Movimentação #@id</a>
+                                    <span class="small text-body-secondary"> · @vinculo.QuantidadeMovimentacoes lançamento(s)</span>
+                                }
+                                else { <span>Cadastro do produto</span> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+    @if (Model.Paginas > 1)
+    {
+        <nav class="p-3 d-flex gap-3 align-items-center" aria-label="Páginas de possíveis duplicatas">
+            @if (Model.Pagina > 1) { <a asp-action="PatrimoniosDuplicados" asp-route-busca="@Model.Busca" asp-route-somenteProdutosDiferentes="@Model.SomenteProdutosDiferentes" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+            <span>Página @Model.Pagina de @Model.Paginas</span>
+            @if (Model.Pagina < Model.Paginas) { <a asp-action="PatrimoniosDuplicados" asp-route-busca="@Model.Busca" asp-route-somenteProdutosDiferentes="@Model.SomenteProdutosDiferentes" asp-route-pagina="@(Model.Pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>

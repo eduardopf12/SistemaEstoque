@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Link indisponível";
+    ViewData["BodyClass"] = "login-page";
+}
+<section class="ficha-resumo mx-auto w-100" style="max-width: 490px;">
+    <h1 class="ficha-titulo">Link indisponível</h1>
+    <p class="ficha-subtitulo">O link expirou, já foi usado ou é inválido.</p>
+    <div class="ficha-acoes">
+        <a asp-action="EsqueciSenha" class="btn btn-primary">Solicitar outro link</a>
+        <a asp-action="Login" class="btn btn-outline-secondary">Voltar ao login</a>
+    </div>
+</section>

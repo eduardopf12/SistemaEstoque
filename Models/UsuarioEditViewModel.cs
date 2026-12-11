@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Estoque.Models
 {
@@ -12,6 +12,8 @@ namespace Estoque.Models
         [Required]
         [EmailAddress]
         public string Email { get; set; }
+
+        public string? NomeUsuario { get; set; }
 
         // 👇 NÃO é obrigatório
         [DataType(DataType.Password)]

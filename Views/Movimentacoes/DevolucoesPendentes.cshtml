@@ -1,0 +1,77 @@
+@using Estoque.Models
+@model IReadOnlyList<Movimentacao>
+@{
+    bool concluidas = ViewBag.Concluidas == true;
+    var titulo = concluidas ? "Devoluções concluídas" : "Devoluções pendentes";
+    ViewData["Title"] = titulo;
+    var situacoes = ViewBag.Situacoes as IReadOnlyDictionary<int, ItemDevolucao>;
+    var resumoLotes = ViewBag.ResumoLotes as IReadOnlyDictionary<int, string>;
+    int pagina = ViewBag.Pagina;
+    int paginas = ViewBag.Paginas;
+}
+<header class="studio-page-heading">
+    <div><h1>@titulo</h1><p>@ViewBag.Total @(concluidas ? "entradas de devolução" : "saídas aguardando devolução")</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Voltar às movimentações</a>
+</header>
+<nav class="d-flex gap-2 mb-3" aria-label="Situação das devoluções">
+    <a asp-action="DevolucoesPendentes" class="btn @(concluidas ? "btn-outline-secondary" : "btn-primary")">Pendentes</a>
+    <a asp-action="DevolucoesPendentes" asp-route-concluidas="true" class="btn @(concluidas ? "btn-primary" : "btn-outline-secondary")">Concluídas</a>
+</nav>
+<form asp-action="DevolucoesPendentes" method="get" class="studio-panel p-3 mb-3">
+    <input type="hidden" name="concluidas" value="@(concluidas ? "true" : "false")" />
+    <div class="row g-2 align-items-end">
+        <div class="col-md"><label for="unidade" class="form-label">@(concluidas ? "Setor de recebimento" : "Setor ou unidade de destino")</label><input id="unidade" name="unidade" value="@ViewBag.Unidade" maxlength="120" class="form-control" /></div>
+        <div class="col-md"><label for="patrimonio" class="form-label">Patrimônio</label><input id="patrimonio" name="patrimonio" value="@ViewBag.Patrimonio" maxlength="120" class="form-control" /></div>
+        <div class="col-md"><label for="desde" class="form-label">@(concluidas ? "Devolvidas desde" : "Saídas desde")</label><input id="desde" name="desde" type="date" value="@ViewBag.Desde" class="form-control" /></div>
+        <div class="col-md-auto"><button class="btn btn-primary" type="submit">Filtrar</button></div>
+    </div>
+</form>
+<section class="studio-panel">
+    @if (Model.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma devolução encontrada para estes filtros.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Patrimônio</th><th>Produto</th><th>@(concluidas ? "Recebimento" : "Destino da saída")</th><th>@(concluidas ? "Data da devolução" : "Data da saída")</th><th>Situação</th><th>Ações</th></tr></thead>
+                <tbody>
+                @foreach (var mov in Model)
+                {
+                    var situacao = situacoes?.GetValueOrDefault(mov.Id);
+                    <tr>
+                        <td><a asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@mov.Patrimonio">@mov.Patrimonio</a></td>
+                        <td>@mov.Produto?.Nome</td><td>@mov.Setor</td><td>@mov.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(concluidas || situacao?.DevolucaoId != null ? "Devolvido" : situacao?.Impedimento ?? "Aguardando devolução")</td>
+                        <td>
+                            @if (concluidas)
+                            {
+                                <a asp-action="Details" asp-route-id="@mov.Id" class="btn btn-sm btn-outline-primary">Ver entrada #@mov.Id</a>
+                                <a asp-action="Details" asp-route-id="@mov.SaidaOriginalId" class="btn btn-sm btn-outline-secondary">Ver saída original</a>
+                            }
+                            else if (mov.LoteMovimentacaoId is int lote)
+                            {
+                                <a asp-action="DevolverEquipamentos" asp-route-loteId="@lote" class="btn btn-sm btn-outline-primary">Conferir lote #@lote</a>
+                                <div class="small text-body-secondary">@(resumoLotes?.GetValueOrDefault(lote))</div>
+                            }
+                            else
+                            {
+                                <a asp-action="DevolverEquipamentos" asp-route-saidaId="@mov.Id" class="btn btn-sm btn-outline-primary">Conferir saída #@mov.Id</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (paginas > 1)
+    {
+        <nav class="p-3 d-flex gap-3 align-items-center" aria-label="Páginas de devoluções">
+            @if (pagina > 1) { <a asp-action="DevolucoesPendentes" asp-route-unidade="@ViewBag.Unidade" asp-route-patrimonio="@ViewBag.Patrimonio" asp-route-desde="@ViewBag.Desde" asp-route-concluidas="@concluidas" asp-route-pagina="@(pagina - 1)">Anterior</a> }
+            <span>Página @pagina de @paginas</span>
+            @if (pagina < paginas) { <a asp-action="DevolucoesPendentes" asp-route-unidade="@ViewBag.Unidade" asp-route-patrimonio="@ViewBag.Patrimonio" asp-route-desde="@ViewBag.Desde" asp-route-concluidas="@concluidas" asp-route-pagina="@(pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>

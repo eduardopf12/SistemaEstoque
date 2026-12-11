@@ -1,0 +1,72 @@
+@model Estoque.Models.TermoTransferenciaDados
+@{
+    var t = Model.Transferencia;
+    ViewData["Title"] = $"Termo de transferência #{t.Id}";
+}
+<nav class="ficha-voltar" aria-label="Navegação do termo">
+    <a asp-action="Transferencias" asp-route-patrimonio="@t.Patrimonio"><span aria-hidden="true">←</span> Voltar às transferências</a>
+</nav>
+<header class="ficha-resumo">
+    <h1 class="ficha-titulo">@ViewData["Title"]</h1>
+    <p class="ficha-subtitulo">Patrimônio @t.Patrimonio</p>
+    <div class="ficha-acoes">
+        <a id="salvarTermoPdf" asp-action="PdfTermoTransferencia" asp-route-id="@t.Id"
+           data-nome-arquivo="termo-transferencia-@t.Id@(".pdf")" class="btn btn-primary">Salvar PDF…</a>
+    </div>
+</header>
+<p class="text-body-secondary small">Se o navegador baixar direto, habilite a opção de perguntar onde salvar cada arquivo nas configurações de downloads.</p>
+<p id="resultadoTermoPdf" role="status" hidden></p>
+<section class="studio-panel p-4 termo-transferencia">
+    <style>
+        .termo-transferencia .termo-titulo { font-size: 1.15rem; margin-bottom: 1rem; }
+        .termo-transferencia .termo-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 0; }
+        .termo-transferencia .termo-dados div { border-top: 1px solid var(--app-border); padding-top: .65rem; overflow-wrap: anywhere; }
+        .termo-transferencia dd { margin: .2rem 0 0; }
+    </style>
+    <partial name="_DadosTermoTransferencia" model="Model" />
+</section>
+@section Scripts {
+    <script>
+        const salvarTermo = document.getElementById("salvarTermoPdf");
+        const resultadoTermo = document.getElementById("resultadoTermoPdf");
+        salvarTermo.addEventListener("click", async event => {
+            if (typeof window.showSaveFilePicker !== "function" || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (salvarTermo.dataset.salvando) return;
+            salvarTermo.dataset.salvando = "true";
+            resultadoTermo.hidden = true;
+            let destino;
+            try {
+                destino = await window.showSaveFilePicker({
+                    suggestedName: salvarTermo.dataset.nomeArquivo,
+                    types: [{ description: "Documento PDF", accept: { "application/pdf": [".pdf"] } }]
+                });
+                const resposta = await fetch(salvarTermo.href, { cache: "no-store" });
+                if (!resposta.ok || !resposta.headers.get("content-type")?.startsWith("application/pdf")) {
+                    throw new Error("PDF indisponível");
+                }
+                const pdf = await resposta.blob();
+                const arquivo = await destino.createWritable();
+                try {
+                    await arquivo.write(pdf);
+                    await arquivo.close();
+                } catch (erro) {
+                    await arquivo.abort().catch(() => {});
+                    throw erro;
+                }
+                resultadoTermo.textContent = "Termo salvo na pasta escolhida.";
+                resultadoTermo.hidden = false;
+            } catch (erro) {
+                if (!destino && erro.name === "AbortError") return;
+                if (!destino) {
+                    window.location.assign(salvarTermo.href);
+                    return;
+                }
+                resultadoTermo.textContent = "Não foi possível salvar o termo. Tente novamente.";
+                resultadoTermo.hidden = false;
+            } finally {
+                delete salvarTermo.dataset.salvando;
+            }
+        });
+    </script>
+}

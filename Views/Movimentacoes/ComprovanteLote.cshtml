@@ -1,0 +1,83 @@
+@using Estoque.Models
+@model Estoque.Models.LoteMovimentacao
+@{ ViewData["Title"] = $"Comprovante do lote #{Model.Id}"; }
+<nav class="ficha-voltar etiqueta-acoes" aria-label="Navegação do comprovante">
+    <a asp-action="Index"><span aria-hidden="true">←</span> Voltar às movimentações</a>
+</nav>
+<header class="ficha-resumo">
+    <h1 class="ficha-titulo">Comprovante do lote #@Model.Id</h1>
+    <p class="ficha-subtitulo">@Model.Data.ToString("dd/MM/yyyy HH:mm") · @Model.Responsavel · @Model.Movimentacoes.Count lançamento(s)</p>
+    <div class="ficha-acoes etiqueta-acoes">
+        @if (PermissoesEstoque.Pode(User, PermissoesEstoque.Movimentar) && Model.Movimentacoes.Any(m =>
+            string.Equals(m.Tipo, "Saida", StringComparison.OrdinalIgnoreCase) || string.Equals(m.Tipo, "Saída", StringComparison.OrdinalIgnoreCase)))
+        {
+            <a asp-action="DevolverEquipamentos" asp-route-loteId="@Model.Id" class="btn btn-outline-primary">Conferir devoluções do lote</a>
+        }
+        <button id="imprimirLote" type="button" class="btn btn-primary">Imprimir comprovante</button>
+    </div>
+</header>
+<section class="studio-panel mb-3 etiqueta-acoes" aria-labelledby="termo-do-lote">
+    <div class="studio-panel-heading">
+        <h2 id="termo-do-lote">Termo de entrada e saída</h2>
+        @if (ViewBag.TermoCompletoId is int)
+        {
+            <span class="studio-status studio-status-in">Emitido</span>
+        }
+        else if (ViewBag.TemFolhasEmitidas == true)
+        {
+            <span class="studio-status studio-status-out">Emissão parcial</span>
+        }
+        else
+        {
+            <span class="studio-status studio-status-out">Pendente</span>
+        }
+    </div>
+    <div class="px-3 pb-3 d-flex flex-wrap gap-2">
+        @if (ViewBag.TermoCompletoId is int termoId)
+        {
+            <a asp-action="BaixarTermoEmitido" asp-route-id="@termoId" class="btn btn-primary">Baixar Word salvo</a>
+            <a asp-action="TermoEquipamentos" asp-route-loteId="@Model.Id" class="btn btn-outline-secondary">Emitir outro termo</a>
+        }
+        else
+        {
+            <a asp-action="TermoEquipamentos" asp-route-loteId="@Model.Id" class="btn btn-primary">Abrir formulário do termo</a>
+            @if (ViewBag.TemFolhasEmitidas == true)
+            {
+                <a asp-action="HistoricoTermos" class="btn btn-outline-secondary">Histórico de folhas emitidas</a>
+            }
+        }
+    </div>
+</section>
+@if (Model.Movimentacoes.Any(m => !string.IsNullOrWhiteSpace(m.Patrimonio)))
+{
+    <section class="studio-panel mb-3 p-3 etiqueta-acoes" id="conferenciaEntrega" data-lote="@Model.Id">
+        <h2 class="h5">Conferir equipamentos na entrega</h2>
+        <form id="formConferenciaEntrega" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="flex-grow-1">
+                <label for="codigoConferenciaEntrega" class="form-label">Número de patrimônio</label>
+                <input class="form-control" id="codigoConferenciaEntrega" maxlength="120" />
+            </div>
+            <button type="submit" class="btn btn-outline-primary">Conferir patrimônio</button>
+        </form>
+        <p class="small mb-0 mt-2" id="resumoEntrega" role="status"></p>
+        <p class="small mb-0 mt-1" id="retornoEntrega" role="status"></p>
+    </section>
+}
+<section class="studio-panel mov-comprovante">
+    <div class="studio-panel-heading"><h2>Lançamentos registrados</h2></div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Registro</th><th>Produto</th><th>Tipo</th><th>Setor</th><th>Patrimônio</th><th>Quantidade</th></tr></thead>
+            <tbody>
+            @foreach (var mov in Model.Movimentacoes.OrderBy(m => m.Id))
+            {
+                <tr data-patrimonio-entrega="@mov.Patrimonio"><td><a asp-action="Details" asp-route-id="@mov.Id">#@mov.Id</a></td><td>@mov.Produto?.Nome</td><td>@(mov.SaidaOriginalId.HasValue ? "Entrada · Devolvido" : mov.Tipo == "Saida" ? "Saída" : mov.Tipo)</td><td>@mov.Setor</td><td>@(string.IsNullOrWhiteSpace(mov.Patrimonio) ? "—" : mov.Patrimonio) <small class="ms-2 etiqueta-acoes" data-estado-entrega></small></td><td>@mov.Quantidade @mov.Unidade @if (mov.SaidaOriginalId is int saida) { <a asp-action="Details" asp-route-id="@saida" class="small ms-2">Saída #@saida</a> }</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/js/conferencia-entrega-lote.js" asp-append-version="true"></script>
+    <script>document.getElementById("imprimirLote").addEventListener("click", () => window.print());</script>
+}

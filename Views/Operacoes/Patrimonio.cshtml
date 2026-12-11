@@ -1,0 +1,188 @@
+@model Estoque.Models.FichaPatrimonio
+@{
+    ViewData["Title"] = $"Patrimônio {Model.Codigo}";
+    var ultimoMovimento = ViewBag.UltimoMovimento as Estoque.Models.EventoPatrimonio;
+    var chamadosAbertos = Model.ChamadosGarantia.Count(c => c.SolucionadoEm == null);
+    bool podeSolucionar = Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Movimentar);
+}
+
+<partial name="_Mensagem" />
+<nav class="ficha-voltar" aria-label="Navegação do patrimônio">
+    <a asp-action="PatrimoniosPorSetor"><span aria-hidden="true">←</span> Localização por unidade</a>
+</nav>
+<header class="ficha-resumo">
+    <div class="ficha-metadados">
+        @if (Model.Pendente != null)
+        {
+            <span class="studio-status studio-status-out">Aguardando recebimento</span>
+        }
+    </div>
+    <h1 class="ficha-titulo">Patrimônio @Model.Codigo</h1>
+    <p class="ficha-subtitulo">@Model.Produto</p>
+    @if (ultimoMovimento != null)
+    {
+        <p class="mb-2"><strong>Última movimentação</strong> · <a href="@ultimoMovimento.Url">@ultimoMovimento.Acao</a>
+            · @ultimoMovimento.Local · @ultimoMovimento.Data.ToString("dd/MM/yyyy HH:mm")</p>
+    }
+    <div class="ficha-acoes">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Auditorias" asp-action="Index" asp-route-patrimonio="@Model.Codigo" class="btn btn-outline-secondary">Ver auditoria do patrimônio</a>
+        }
+        <a href="#dados-ti" class="btn btn-outline-secondary">Garantia (@chamadosAbertos em aberto)</a>
+        <a class="btn btn-primary" asp-action="Transferencias" asp-route-patrimonio="@Model.Codigo">Gerenciar transferências</a>
+        <a class="btn btn-outline-secondary" asp-action="PatrimoniosPorSetor" asp-route-setor="@Model.SetorAtual" asp-route-unidade="@Model.UnidadeAtual">Ver setor atual</a>
+    </div>
+</header>
+
+<div class="ficha-grade ficha-grade-igual mb-4">
+    <div>
+        <section class="studio-panel h-100" aria-labelledby="local-atual">
+            <div class="studio-panel-heading">
+                <div>
+                    <h2 id="local-atual">Localização atual</h2>
+                    <p class="fs-5 fw-semibold text-body">@(!string.IsNullOrEmpty(Model.SetorAtual) ? Model.SetorAtual : "Sem localização registrada")</p>
+                    @if (Model.UnidadeAtual != null) { <p>Unidade @Model.UnidadeAtual</p> }
+                    @if (Model.AtualizadoEm is { } atualizado)
+                    {
+                        <p>Atualizado em @atualizado.ToString("dd/MM/yyyy HH:mm")</p>
+                        @if (Model.ConfirmadoPor != null)
+                        {
+                            <p>@Model.FonteLocalizacao · @Model.ConfirmadoPor</p>
+                        }
+                        else if (Model.SetorAtual != null)
+                        {
+                            <p>Setor da última movimentação registrada</p>
+                        }
+                    }
+                </div>
+            </div>
+        </section>
+    </div>
+    <div>
+        <section class="studio-panel h-100" aria-labelledby="transferencia-atual">
+            <div class="studio-panel-heading">
+                <div>
+                    <h2 id="transferencia-atual">Transferência pendente</h2>
+                    @if (Model.Pendente is { } pendente)
+                    {
+                        <p class="fs-5 fw-semibold text-body">@pendente.Origem → @pendente.Destino</p>
+                        <p>Enviada por @pendente.SolicitadaPor em @pendente.SolicitadaEm.ToString("dd/MM/yyyy HH:mm")</p>
+                        @if (Model.PendenciaDesatualizada)
+                        {
+                            <p class="text-danger">Houve uma movimentação mais recente. Revise o envio antes de prosseguir.</p>
+                        }
+                        else
+                        {
+                            <p>O setor atual só muda quando o recebimento é confirmado.</p>
+                        }
+                    }
+                    else
+                    {
+                        <p>Nenhuma transferência aguarda recebimento.</p>
+                    }
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<section class="studio-panel mb-4" aria-labelledby="dados-ti">
+    <div class="studio-panel-heading"><h2 id="dados-ti">Chamados de garantia <span class="studio-count">@chamadosAbertos em aberto</span></h2></div>
+    <div class="p-3">
+        @if (TempData["GarantiaErro"] is string erroGarantia) { <p class="alert alert-danger" role="alert">@erroGarantia</p> }
+        @if (TempData["GarantiaSucesso"] is string sucessoGarantia) { <p class="alert alert-success" role="status">@sucessoGarantia</p> }
+        @if (Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Movimentar))
+        {
+            <form asp-action="RegistrarChamadoGarantia" method="post" class="row g-3 align-items-end mb-3">
+                <input type="hidden" name="patrimonio" value="@Model.Codigo" />
+                <div class="col-md"><label for="ticket" class="form-label">Ticket do fabricante</label><input class="form-control" id="ticket" name="ticket" maxlength="100" required /></div>
+                <div class="col-md"><label for="dataAbertura" class="form-label">Data de abertura</label><input class="form-control" id="dataAbertura" name="dataAbertura" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-auto"><button class="btn btn-primary">Registrar chamado</button></div>
+            </form>
+        }
+        @if (Model.ChamadosGarantia.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">Nenhum chamado de garantia registrado.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th scope="col">Ticket do fabricante</th><th scope="col">Data de abertura</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+                    <tbody>
+                        @foreach (var chamado in Model.ChamadosGarantia)
+                        {
+                            <tr><td>@chamado.Ticket</td><td>@chamado.DataAbertura.ToString("dd/MM/yyyy")</td><td><partial name="_SituacaoChamadoGarantia" model="chamado" /></td>
+                        <td>
+                            @if (podeSolucionar && chamado.SolucionadoEm == null)
+                            {
+                                <form asp-action="SolucionarChamadoGarantia" asp-route-id="@chamado.Id" method="post">
+
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">Marcar como solucionado</button>
+                                </form>
+                            }
+                        </td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="studio-panel mb-4" aria-labelledby="chamado-glpi">
+    <div class="studio-panel-heading"><h2 id="chamado-glpi">Chamado interno no GLPI</h2>
+        @if (Model.LinkGlpi != null)
+        {
+            <a href="@Model.LinkGlpi" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Abrir no GLPI</a>
+        }
+    </div>
+    <div class="p-3">
+        @if (Model.ChamadoGlpi != null && Model.LinkGlpi == null) { <p>Chamado #@Model.ChamadoGlpi</p> }
+        @if (podeSolucionar)
+        {
+            <form asp-action="VincularChamadoGlpi" method="post" class="d-flex flex-wrap align-items-end gap-2">
+                <input type="hidden" name="patrimonio" value="@Model.Codigo" />
+                <div class="flex-grow-1">
+                    <label class="form-label" for="chamadoGlpi">Número ou link do chamado</label>
+                    <input class="form-control" id="chamadoGlpi" name="chamado" value="@Model.ChamadoGlpi" maxlength="500" />
+                </div>
+                <button class="btn btn-primary" type="submit">Salvar vínculo</button>
+            </form>
+            <div class="form-text">Cole o link para abrir o chamado pela ficha. Para remover o vínculo, limpe o campo e salve.</div>
+        }
+        else if (Model.ChamadoGlpi == null) { <p class="mb-0 text-body-secondary">Nenhum chamado vinculado.</p> }
+    </div>
+</section>
+
+<section class="studio-panel" aria-labelledby="linha-tempo">
+    <div class="studio-panel-heading">
+        <div><h2 id="linha-tempo">Linha do tempo</h2><p>Até 100 eventos recentes de movimentações, transferências e chamados de garantia.</p></div>
+        @if (Model.ProdutoId.HasValue)
+        {
+            <a class="btn btn-sm btn-outline-primary" asp-action="Inventario" asp-route-produtoId="@Model.ProdutoId">Conferir estoque</a>
+        }
+    </div>
+    @if (Model.Eventos.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhum evento registrado para este patrimônio.</p>
+    }
+    else
+    {
+        <ol class="patrimonio-timeline list-unstyled mb-0">
+            @foreach (var item in Model.Eventos)
+            {
+                <li>
+                    <div>
+                        @if (item.Url != null) { <a class="fw-semibold" href="@item.Url">@item.Acao</a> }
+                        else { <strong>@item.Acao</strong> }
+                        <div>@(string.IsNullOrWhiteSpace(item.Local) ? "Setor não informado" : item.Local)</div>
+                        @if (!string.IsNullOrWhiteSpace(item.Responsavel)) { <small class="text-muted">@item.Responsavel</small> }
+                    </div>
+                    <time class="text-muted" datetime="@item.Data.ToString("s")">@item.Data.ToString("dd/MM/yyyy HH:mm")</time>
+                </li>
+            }
+        </ol>
+    }
+</section>

@@ -1,55 +1,52 @@
-﻿@model IEnumerable<Estoque.Models.Produto>
+@using Estoque.Models
+@model IEnumerable<Estoque.Models.Produto>
 
-<!-- TÍTULO -->
-<div class="d-flex justify-content-between align-items-center mb-4">
-<<<<<<< HEAD
-=======
-    <!-- Título + ajuda lado a lado -->
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-    <div class="d-flex align-items-center gap-2">
-        <h2 class="fw-bold mb-0">📦 Produtos</h2>
-        <button class="btn btn-sm btn-outline-secondary p-1"
-                data-bs-toggle="tooltip"
-                title="Aqui você cadastra todos os produtos do estoque.">
-            ❔
-        </button>
-    </div>
+@{
+    ViewData["Title"] = "Produtos";
+    bool podeGerenciar = PermissoesEstoque.Pode(User, PermissoesEstoque.Movimentar);
+    bool filtroEstoqueBaixo = ViewBag.FiltroEstoqueBaixo == true;
+    var lista = Model.ToList();
+    bool temProdutos = lista.Count > 0;
+    bool temProdutosBaixoEstoque = lista.Any(p => p.Estoque <= p.EstoqueMinimo);
+}
 
-<<<<<<< HEAD
-=======
-    <!-- Botão Novo Produto -->
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-    <a asp-action="Create" class="btn btn-primary shadow-sm">
-        ➕ Novo Produto
-    </a>
-</div>
+<header class="studio-page-heading">
+    <div><h1>Produtos</h1><p>Consulte saldos, limites de estoque e itens que precisam de reposição.</p></div>
+    @if (podeGerenciar) { <a asp-action="Create" class="btn btn-primary studio-primary"><span aria-hidden="true">+</span> Novo produto</a> }
+</header>
 
-<<<<<<< HEAD
-=======
+@if (TempData["Sucesso"] is string sucesso)
+{
+    <div class="alert alert-success" role="status">@sucesso</div>
+}
+@if (TempData["Erro"] is string erro)
+{
+    <div class="alert alert-danger" role="alert">@erro</div>
+}
 
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
 <!-- FILTROS -->
-<div class="card border-0 shadow-sm mb-3">
-    <div class="card-body">
+<div class="studio-panel mb-3">
+    <div class="p-3">
         <div class="row g-2">
             <div class="col-md-6">
                 <input type="text"
-                       id="searchInput"
+                       id="searchInput" aria-label="Buscar produto pelo nome"
                        class="form-control"
-                       placeholder="🔍 Buscar produto pelo nome..." />
+                       placeholder="Buscar produto pelo nome" />
             </div>
 
             <div class="col-md-4">
-                <select id="estoqueFilter" class="form-select">
-                    <option value="all">📦 Todos</option>
-                    <option value="com">✅ Com estoque</option>
-                    <option value="sem">❌ Sem estoque</option>
+                <select id="estoqueFilter" aria-label="Filtrar por disponibilidade" class="form-select">
+                    <option value="all">Todos os saldos</option>
+                    <option value="com">Com estoque</option>
+                    <option value="sem">Sem estoque</option>
+                    <option value="baixo" selected="@(filtroEstoqueBaixo ? "selected" : null)">Estoque baixo</option>
                 </select>
             </div>
 
             <div class="col-md-2">
-                <button class="btn btn-secondary w-100" onclick="limparFiltros()">
-                    🧹 Limpar
+                <button type="button" class="btn btn-outline-secondary w-100" id="limparFiltros" data-limpar-produtos>
+                    Limpar
                 </button>
             </div>
         </div>
@@ -57,190 +54,66 @@
 </div>
 
 <!-- TABELA -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white fw-bold">
-        📋 Lista de Produtos
-    </div>
+<section class="studio-panel catalogo-produtos" aria-labelledby="tituloCatalogo">
+    <div class="studio-panel-heading"><h2 id="tituloCatalogo">Catálogo de produtos</h2><span id="totalProdutosVisiveis" role="status" class="studio-count">@lista.Count</span></div>
 
-    <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0" id="produtosTable">
+    <div class="card-body p-0 app-table-scroll" tabindex="0" role="region" aria-label="Lista de produtos">
+        <table class="table table-hover align-middle mb-0 admin-table" id="produtosTable">
             <thead class="table-light">
                 <tr>
-                    <th class="text-center">Foto</th>
                     <th>Produto</th>
-                    <th>Descrição</th>
-                    <th>Estoque</th>
-<<<<<<< HEAD
-                    <th>Quant. Disponivel</th>
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
+                    <th>Estoque</th><th>Situação</th>
                     <th class="text-center">Ações</th>
                 </tr>
             </thead>
 
             <tbody>
-<<<<<<< HEAD
-=======
-                @foreach (var item in Model)
+                <tr id="semResultados" hidden="@(temProdutos && (!filtroEstoqueBaixo || temProdutosBaixoEstoque))">
+                    <td colspan="4" class="text-center text-muted py-4" role="status">
+                        @(temProdutos ? "Nenhum produto corresponde aos filtros." : "Nenhum produto cadastrado.")
+                        @if (temProdutos) { <button type="button" class="btn btn-sm btn-outline-secondary ms-2" data-limpar-produtos>Limpar filtros</button> }
+                    </td>
+                </tr>
+                @foreach (var item in lista)
                 {
-                    bool bloqueado = item.Estoque > 0;
-
-                    <tr>
-                        <!-- FOTO -->
-                        <td class="text-center">
-                            @if (!string.IsNullOrEmpty(item.Foto))
-                            {
-                                <img src="~/uploads/produtos/@item.Foto"
-                                     class="img-thumbnail"
-                                     style="width:60px; height:60px; object-fit:cover; cursor:pointer;"
-                                     onclick="abrirFotoModal('/uploads/produtos/@item.Foto')" />
-                            }
-                            else
-                            {
-                                <img src="~/images/no-image.png"
-                                     class="img-thumbnail opacity-50"
-                                     style="width:60px; height:60px; object-fit:cover;" />
-                            }
-                        </td>
-
-                        <!-- NOME -->
-                        <td class="fw-semibold">@item.Nome</td>
-
-                        <!-- DESCRIÇÃO -->
-                        <td>@item.Descricao</td>
-
-                        <!-- ESTOQUE -->
-                        <td data-estoque="@item.Estoque">
-                            <span class="badge @(item.Estoque > 0 ? "bg-success" : "bg-danger")">
-                                @item.Estoque
-                            </span>
-                        </td>
-
-                        <!-- AÇÕES -->
-                        <td class="text-center">
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
-                                        type="button"
-                                        data-bs-toggle="dropdown">
-                                    ⚙️
-                                </button>
-
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                    <li>
-                                        <a class="dropdown-item"
-                                           asp-action="Edit"
-                                           asp-route-id="@item.Id">
-                                            ✏️ Editar
-                                        </a>
-                                    </li>
-
-                                    <li>
-                                        <button type="button"
-                                                class="dropdown-item text-warning"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalZerarEstoque"
-                                                data-id="@item.Id"
-                                                data-nome="@item.Nome"
-                                                data-estoque="@item.Estoque"
-                                                @(item.Estoque == 0 ? "disabled" : "")>
-                                            🔄 Zerar estoque (Ajuste)
-                                        </button>
-                                    </li>
-
-                                    <li><hr class="dropdown-divider" /></li>
-
-                                    @if (bloqueado)
-                                    {
-                                        <li>
-                                            <button type="button"
-                                                    class="dropdown-item text-muted"
-                                                    data-bs-toggle="tooltip"
-                                                    title="Não é possível excluir. Estoque atual: @item.Estoque">
-                                                🔒 Excluir
-                                            </button>
-                                        </li>
-                                    }
-                                    else
-                                    {
-                                        <li>
-                                            <a class="dropdown-item text-danger"
-                                               asp-action="Delete"
-                                               asp-route-id="@item.Id">
-                                                🗑️ Excluir
-                                            </a>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
-                }
-
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                @if (!Model.Any())
-                {
-                    <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
-                            Nenhum produto cadastrado.
-                        </td>
-                    </tr>
-                }
-<<<<<<< HEAD
-                else
-                {
-                    foreach (var item in Model)
-                    {
                         bool bloqueado = item.Estoque > 0;
-                        <tr>
-                            <!-- FOTO -->
-                            <td class="text-center">
-                                @if (!string.IsNullOrEmpty(item.Foto))
-                                {
-                                    <img src="~/uploads/produtos/@item.Foto"
-                                         class="img-thumbnail"
-                                         style="width:60px; height:60px; object-fit:cover; cursor:pointer;"
-                                         onclick="abrirFotoModal('/uploads/produtos/@item.Foto')" />
-                                }
-                                else
-                                {
-                                    <img src="~/images/no-image.png"
-                                         class="img-thumbnail opacity-50"
-                                         style="width:60px; height:60px; object-fit:cover;" />
-                                }
-                            </td>
-
-                            <!-- NOME -->
-                            <td class="fw-semibold">@item.Nome</td>
-
-                            <!-- DESCRIÇÃO -->
-                            <td>@item.Descricao</td>
-
-                            <!-- ESTOQUE -->
-                            <td data-estoque="@item.Estoque">
-                                <span class="badge @(item.Estoque > 0 ? "bg-success" : "bg-danger")">
-                                    @item.Estoque
-                                </span>
-                            </td>
-
-
-                            
-                            <td>
-                                <div>
-                                    <span class="badge @(item.Quantidade >= 0 ? "bg-info" : "bg-danger")">
-                                        @item.Quantidade
-                                    </span>
+                        var estoqueBaixo = item.Estoque <= item.EstoqueMinimo;
+                        var nomeFoto = string.IsNullOrWhiteSpace(item.Foto) ? null : System.IO.Path.GetFileName(item.Foto);
+                        var urlFoto = string.IsNullOrWhiteSpace(nomeFoto) ? null : Url.Content("~/uploads/produtos/" + Uri.EscapeDataString(nomeFoto));
+                        var situacao = item.Estoque <= 0 ? "Sem estoque" : estoqueBaixo ? "Reposição" : "Disponível";
+                        <tr data-produto="@item.Nome" data-estoque="@item.Estoque" data-baixo="@(estoqueBaixo ? "true" : "false")"
+                            hidden="@(filtroEstoqueBaixo && !estoqueBaixo)">
+                            <td class="admin-primary">
+                                <div class="catalogo-item">
+                                    <div class="catalogo-miniatura">
+                                        <span class="catalogo-sem-foto">Sem foto</span>
+                                        @if (urlFoto != null)
+                                        {
+                                            <button type="button" data-bs-toggle="modal" data-bs-target="#modalImagem"
+                                                    data-foto="@urlFoto" data-nome="@item.Nome" aria-label="Ampliar foto de @item.Nome"
+                                                    class="catalogo-ampliar">
+                                                <img src="@urlFoto" alt="" loading="lazy" width="64" height="52" />
+                                            </button>
+                                        }
+                                    </div>
+                                    <a class="fw-semibold" asp-action="Detalhes" asp-route-id="@item.Id">@item.Nome</a>
                                 </div>
                             </td>
-
-
-
-
+                            <td data-label="Estoque">
+                                <strong class="catalogo-saldo">@item.Estoque</strong>
+                                <small class="d-block text-muted">Mínimo @item.EstoqueMinimo</small>
+                            </td>
+                            <td data-label="Situação">
+                                <span class="studio-status @(estoqueBaixo || item.Estoque <= 0 ? "studio-status-out" : "studio-status-in")">@situacao</span>
+                            </td>
                             <!-- AÇÕES -->
-                            <td class="text-center">
+                            <td class="text-center admin-actions">
+                                @if (podeGerenciar)
+                                {
                                 <div class="dropdown">
                                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
                                             type="button"
-                                            data-bs-toggle="dropdown">
+                                            data-bs-toggle="dropdown" aria-label="Ações para @item.Nome">
                                         ⚙️
                                     </button>
 
@@ -260,8 +133,7 @@
                                                     data-bs-target="#modalZerarEstoque"
                                                     data-id="@item.Id"
                                                     data-nome="@item.Nome"
-                                                    data-estoque="@item.Estoque"
-                                                    @(item.Estoque == 0 ? "disabled" : "")>
+                                                    data-estoque="@item.Estoque">
                                                 🔄 Ajustar Estoque
                                             </button>
                                         </li>
@@ -282,38 +154,29 @@
                                         else
                                         {
                                             <li>
-                                                <a class="dropdown-item text-danger"
-                                                   asp-action="Delete"
-                                                   asp-route-id="@item.Id">
-                                                    🗑️ Excluir
-                                                </a>
+                                                <form asp-action="Delete" asp-route-id="@item.Id" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button class="dropdown-item text-danger" type="submit"
+                                                            onclick="return confirm('Excluir este produto?');">🗑️ Excluir</button>
+                                                </form>
                                             </li>
                                         }
                                     </ul>
                                 </div>
+                                }
+                                else { <a asp-action="Detalhes" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Ver ficha</a> }
                             </td>
                         </tr>
-                    }
                 }
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
             </tbody>
         </table>
     </div>
-</div>
+</section>
 
-<<<<<<< HEAD
 <!-- MODAL ZERAR/AJUSTAR ESTOQUE -->
 <div class="modal fade" id="modalZerarEstoque" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-=======
-<!-- MODAL ZERAR ESTOQUE -->
-<div class="modal fade" id="modalZerarEstoque" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
             <form method="post" asp-action="ZerarEstoque">
                 @Html.AntiForgeryToken()
 
@@ -324,46 +187,22 @@
 
                 <div class="modal-body">
                     <input type="hidden" name="id" id="produtoId" />
-<<<<<<< HEAD
                     <p>Deseja ajustar o estoque do produto: <strong id="produtoNome"></strong></p>
                     <div class="mb-3">
                         <label for="novaQuantidade" class="form-label fw-semibold">
-                            Nova quantidade <span class="text-danger">*</span>
+                            Novo saldo <span class="text-danger" aria-hidden="true">*</span>
                         </label>
                         <input type="number" class="form-control" id="novaQuantidade" name="novaQuantidade" min="0" required />
-=======
-
-                    <p>
-                        Deseja zerar o estoque do produto:
-                        <strong id="produtoNome"></strong>
-                    </p>
-
-                    <div class="alert alert-warning">
-                        📦 Estoque atual:
-                        <strong><span id="produtoEstoque"></span></strong> unidade(s)
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
                     </div>
 
                     <div class="mb-3">
                         <label for="motivo" class="form-label fw-semibold">
                             Motivo do ajuste <span class="text-danger">*</span>
                         </label>
-<<<<<<< HEAD
                         <textarea class="form-control" id="motivo" name="motivo" placeholder="Informe o motivo do ajuste" required rows="3"></textarea>
                     </div>
 
                     <small class="text-muted">Esta ação será registrada na auditoria.</small>
-=======
-                        <textarea class="form-control" id="motivo" name="motivo"
-                                  placeholder="Informe o motivo do zeramento" required
-                                  rows="3"></textarea>
-                        <span class="text-danger" id="motivoError"></span>
-                    </div>
-
-                    <small class="text-muted">
-                        Esta ação será registrada na auditoria.
-                    </small>
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
                 </div>
 
                 <div class="modal-footer">
@@ -372,33 +211,19 @@
                             data-bs-dismiss="modal">
                         Cancelar
                     </button>
-<<<<<<< HEAD
                     <button type="submit" class="btn btn-warning">🔄 Confirmar</button>
                 </div>
             </form>
-=======
-
-                    <button type="submit" class="btn btn-warning">
-                        🔄 Confirmar ajuste
-                    </button>
-                </div>
-            </form>
-
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
         </div>
     </div>
 </div>
 
-<<<<<<< HEAD
 <!-- MODAL IMAGEM -->
-=======
-<!-- MODAL PARA VISUALIZAR IMAGEM -->
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-<div class="modal fade" id="modalImagem" tabindex="-1">
+<div class="modal fade" id="modalImagem" tabindex="-1" aria-labelledby="tituloFotoProduto">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 bg-transparent">
+        <div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="tituloFotoProduto">Foto do produto</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
             <div class="modal-body p-0 text-center">
-                <img id="imgModal" src="" class="img-fluid rounded shadow" />
+                <img id="imgModal" class="catalogo-foto-ampliada img-fluid rounded" alt="" /><p id="erroFotoProduto" class="p-3 mb-0" hidden>Foto indisponível.</p>
             </div>
             <div class="modal-footer justify-content-center border-0">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
@@ -411,99 +236,76 @@
 
 @section Scripts {
     <script>
-<<<<<<< HEAD
         // MODAL
         const modal = document.getElementById('modalZerarEstoque');
         modal.addEventListener('show.bs.modal', function (event) {
             const btn = event.relatedTarget;
             document.getElementById('produtoId').value = btn.dataset.id;
             document.getElementById('produtoNome').textContent = btn.dataset.nome;
-            document.getElementById('novaQuantidade').value = btn.dataset.quantidade;
-=======
-        // MODAL Zerar Estoque
-        const modal = document.getElementById('modalZerarEstoque');
-        modal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-            document.getElementById('produtoId').value = button.dataset.id;
-            document.getElementById('produtoNome').textContent = button.dataset.nome;
-            document.getElementById('produtoEstoque').textContent = button.dataset.estoque;
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
+            document.getElementById('novaQuantidade').value = btn.dataset.estoque;
+        });
+
+        const modalFoto = document.getElementById("modalImagem");
+        const foto = document.getElementById("imgModal");
+        const erroFoto = document.getElementById("erroFotoProduto");
+        foto.addEventListener("error", () => {
+            if (!foto.getAttribute("src")) return;
+            foto.hidden = true;
+            erroFoto.hidden = false;
+        });
+        modalFoto.addEventListener("show.bs.modal", event => {
+            const botao = event.relatedTarget;
+            foto.hidden = false;
+            erroFoto.hidden = true;
+            foto.alt = "Foto de " + botao.dataset.nome;
+            document.getElementById("tituloFotoProduto").textContent = botao.dataset.nome;
+            foto.src = botao.dataset.foto;
+        });
+        modalFoto.addEventListener("hidden.bs.modal", () => foto.removeAttribute("src"));
+        document.querySelectorAll(".catalogo-ampliar img").forEach(img => {
+            const ocultar = () => { img.closest("button").hidden = true; };
+            img.addEventListener("error", ocultar, { once: true });
+            if (img.complete && img.naturalWidth === 0) ocultar();
         });
 
         // TOOLTIP
         document.querySelectorAll('[data-bs-toggle="tooltip"]')
             .forEach(el => new bootstrap.Tooltip(el));
 
-<<<<<<< HEAD
-        // FILTROS
-        const searchInput = document.getElementById('searchInput');
-        const estoqueFilter = document.getElementById('estoqueFilter');
-        const tbody = document.querySelector('#produtosTable tbody');
+        const searchInput = document.getElementById("searchInput");
+        const estoqueFilter = document.getElementById("estoqueFilter");
+        const produtos = document.querySelectorAll("#produtosTable tbody tr[data-produto]");
+        const semResultados = document.getElementById("semResultados");
 
         function filtrarProdutos() {
-            const termo = searchInput.value.toLowerCase();
+            const termo = searchInput.value.trim().toLocaleLowerCase("pt-BR");
             const filtro = estoqueFilter.value;
+            let visiveis = 0;
 
-            Array.from(tbody.rows).forEach(row => {
-                const nome = row.cells[1].textContent.toLowerCase();
-                const quantidade = parseInt(row.cells[3].dataset.quantidade);
+            for (const linha of produtos) {
+                const nome = linha.dataset.produto.toLocaleLowerCase("pt-BR");
+                const saldo = Number(linha.dataset.estoque);
+                const corresponde = nome.includes(termo) &&
+                    (filtro === "all" ||
+                     (filtro === "com" && saldo > 0) ||
+                     (filtro === "sem" && saldo <= 0) ||
+                     (filtro === "baixo" && linha.dataset.baixo === "true"));
+                linha.hidden = !corresponde;
+                if (corresponde) visiveis++;
+            }
 
-                let mostrar = true;
-
-                if (termo && !nome.includes(termo)) mostrar = false;
-                if (filtro === 'com' && quantidade <= 0) mostrar = false;
-                if (filtro === 'sem' && quantidade > 0) mostrar = false;
-
-                row.style.display = mostrar ? '' : 'none';
-=======
-        // ABRIR IMAGEM
-        function abrirFotoModal(src) {
-            const modalImg = document.getElementById('imgModal');
-            modalImg.src = src;
-            const modal = new bootstrap.Modal(document.getElementById('modalImagem'));
-            modal.show();
+            semResultados.hidden = visiveis > 0;
+            document.getElementById("totalProdutosVisiveis").textContent = visiveis + (visiveis === 1 ? " produto" : " produtos");
         }
 
-        // ----------- FILTRO DE PRODUTOS -----------
-        const searchInput = document.getElementById('searchInput');
-        const estoqueFilter = document.getElementById('estoqueFilter');
-        const produtosTable = document.getElementById('produtosTable');
-        const tbody = produtosTable.querySelector('tbody');
-
-        function filtrarProdutos() {
-            const termo = searchInput.value.toLowerCase();
-            const filtroEstoque = estoqueFilter.value;
-
-            Array.from(tbody.rows).forEach(row => {
-                const nome = row.cells[1]?.textContent.toLowerCase() ?? '';
-                const estoque = parseInt(row.cells[3]?.dataset.estoque ?? '0');
-
-                let mostra = true;
-
-                if (termo && !nome.includes(termo)) mostra = false;
-                if (filtroEstoque === 'com' && estoque <= 0) mostra = false;
-                if (filtroEstoque === 'sem' && estoque > 0) mostra = false;
-
-                row.style.display = mostra ? '' : 'none';
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-            });
-        }
-
-        searchInput.addEventListener('input', filtrarProdutos);
-        estoqueFilter.addEventListener('change', filtrarProdutos);
-
-<<<<<<< HEAD
-        function limparFiltros() {
-            searchInput.value = '';
-            estoqueFilter.value = 'all';
+        searchInput.addEventListener("input", filtrarProdutos);
+        estoqueFilter.addEventListener("change", filtrarProdutos);
+        document.querySelectorAll("[data-limpar-produtos]").forEach(botao => botao.addEventListener("click", () => {
+            searchInput.value = "";
+            estoqueFilter.value = "all";
             filtrarProdutos();
-        }
-=======
-        window.limparFiltros = function() {
-            searchInput.value = '';
-            estoqueFilter.value = 'all';
-            filtrarProdutos();
-        };
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
+        }));
+
+        filtrarProdutos();
     </script>
 }

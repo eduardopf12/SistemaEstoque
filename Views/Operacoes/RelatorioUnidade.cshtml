@@ -1,0 +1,18 @@
+@{ ViewData["Title"] = "Relatório por unidade"; }
+<header class="studio-page-heading">
+    <div><h1>Relatório por unidade</h1><p>Exporte movimentações e transferências do período e consulte a localização registrada hoje.</p></div>
+    <a asp-action="PatrimoniosPorSetor" class="btn btn-outline-secondary">Voltar à localização</a>
+</header>
+<form asp-action="ExportarRelatorioUnidade" method="get" class="studio-panel admin-filter">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label for="relatorioLocal" class="form-label">Unidade ou setor</label>
+            <input id="relatorioLocal" name="unidade" value="@ViewBag.Unidade" class="form-control" required maxlength="120" />
+            <partial name="_LocaisSejus" model='"relatorioLocal"' />
+        </div>
+        <div class="col-md-3"><label for="inicio" class="form-label">Data inicial</label><input id="inicio" name="inicio" type="date" value="@ViewBag.Inicio" class="form-control" required /></div>
+        <div class="col-md-3"><label for="fim" class="form-label">Data final</label><input id="fim" name="fim" type="date" value="@ViewBag.Fim" class="form-control" required /></div>
+        <div class="col-12"><button class="btn btn-primary" type="submit">Exportar Excel</button></div>
+    </div>
+</form>

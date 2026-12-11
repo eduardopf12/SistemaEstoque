@@ -1,0 +1,26 @@
+@model Estoque.Models.Auditoria
+@{
+    ViewData["Title"] = $"Registro #{Model.Id}";
+}
+
+<nav class="ficha-voltar" aria-label="Navegação da auditoria">
+    <a asp-action="Index"><span aria-hidden="true">←</span> Voltar à auditoria</a>
+</nav>
+<header class="ficha-resumo">
+    <h1 class="ficha-titulo">Registro de auditoria #@Model.Id</h1>
+</header>
+<section class="studio-panel">
+    <div class="studio-panel-heading"><h2>Detalhes da ação</h2></div>
+    <partial name="_DadosAuditoria" model="Model" />
+    <div class="studio-panel-footer d-flex flex-wrap gap-2">
+        @if (!string.IsNullOrWhiteSpace(Model.Patrimonio) && Model.Patrimonio != "-")
+        {
+            <a asp-action="Index" asp-route-patrimonio="@Model.Patrimonio" class="btn btn-outline-secondary">Ver auditoria do patrimônio</a>
+            <a asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@Model.Patrimonio" class="btn btn-outline-secondary">Abrir ficha do patrimônio</a>
+        }
+        @if (ViewBag.MovimentacaoRelacionadaId is int movimento)
+        {
+            <a asp-controller="Movimentacoes" asp-action="Details" asp-route-id="@movimento" class="btn btn-outline-primary">Abrir movimentação #@movimento</a>
+        }
+    </div>
+</section>

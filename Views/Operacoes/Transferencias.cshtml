@@ -1,0 +1,119 @@
+@using Estoque.Models
+@model TransferenciasPainel
+@{
+    ViewData["Title"] = "Transferências";
+    var ultima = Model.Patrimonio.Length == 0 ? null : Model.Registros.FirstOrDefault(t => t.Patrimonio == Model.Patrimonio);
+    var pendente = Model.Registros.Any(t => t.Estado == EstadoTransferencia.Pendente && t.Patrimonio == Model.Patrimonio);
+    string[] etapas = ["Envio registrado", "Aguardando recebimento", "Recebido"];
+    var podeReceber = PermissoesEstoque.Pode(User, PermissoesEstoque.Receber);
+}
+<header class="studio-page-heading"><div><h1>Transferências entre setores</h1><p>Registre o envio e confirme a chegada do patrimônio ao destino.</p></div>    <div class="d-flex flex-wrap gap-2">
+        @if (PermissoesEstoque.Pode(User, PermissoesEstoque.Enviar))
+        {
+            <a asp-action="EnviarTransferenciaEmLote" class="btn btn-primary">Enviar em lote</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Operações</a>
+    </div>
+    @if (ViewBag.SomentePendentes == true) { <a asp-action="Transferencias" class="btn btn-outline-secondary">Aguardando recebimento · Ver todas as transferências</a> }
+</header>
+<partial name="_Mensagem" />
+<form asp-action="Transferencias" method="get" class="card card-body mb-3">
+    <label for="patrimonio" class="form-label">Consultar patrimônio</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input id="patrimonio" name="patrimonio" value="@Model.Patrimonio" maxlength="120" required class="form-control w-auto flex-grow-1" />
+        <button type="submit" class="btn btn-primary">Consultar</button>
+        <a asp-action="Transferencias" class="btn btn-outline-secondary">Ver todas</a>
+    </div>
+</form>
+@if (Model.Patrimonio.Length > 0)
+{
+    <section class="card card-body mb-4">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <p class="mb-2"><strong>Setor atual:</strong> @(Model.SetorAtual ?? "Origem indisponível")</p>
+            @if (Model.SetorAtual != null) { <a asp-action="Patrimonio" asp-route-patrimonio="@Model.Patrimonio">Abrir ficha do patrimônio</a> }
+        </div>
+        @if (Model.SetorAtual != null && !pendente && PermissoesEstoque.Pode(User, PermissoesEstoque.Enviar))
+        {
+            <form asp-action="EnviarTransferencia" method="post">
+                <input type="hidden" name="patrimonio" value="@Model.Patrimonio" />
+                <label for="destino" class="form-label">Unidade ou setor de destino</label>
+                <p class="form-text mt-0">Digite o destino ou escolha no catálogo.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <input id="destino" name="destino" required maxlength="120" class="form-control w-auto flex-grow-1" />
+                    <button type="submit" class="btn btn-primary">Registrar envio</button>
+                </div>
+                <partial name="_LocaisSejus" model=' "destino" ' />
+            </form>
+        }
+    </section>
+}
+@if (ultima != null)
+{
+    var progresso = ultima.Estado switch
+    {
+        EstadoTransferencia.Pendente => new ProgressoOperacao(etapas, 1, podeReceber
+            ? "Próxima ação: confirme o recebimento quando o patrimônio chegar ao destino."
+            : "Aguardando confirmação por quem tem permissão para receber."),
+        EstadoTransferencia.Recebida => new ProgressoOperacao(etapas, 2, "Recebimento confirmado."),
+        _ => new ProgressoOperacao(etapas, -1, "Envio encerrado.", "Transferência cancelada")
+    };
+    <partial name="_ProgressoOperacao" model="progresso" />
+}
+
+<section class="studio-panel">
+    <div class="studio-panel-heading"><h2>Histórico de transferências</h2></div>
+    @if (Model.Registros.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma transferência encontrada.</p>
+    }
+    else
+    {
+        @if (podeReceber && Model.Registros.Any(t => t.Estado == EstadoTransferencia.Pendente))
+        {
+            <form id="receberTransferenciasEmLote" asp-action="ReceberTransferenciasEmLote" method="post" class="px-3 pb-3">
+                <button class="btn btn-outline-primary btn-sm" type="submit">Receber selecionadas</button>
+                <small class="ms-2 text-body-secondary">Selecione até 50 envios para o mesmo destino.</small>
+            </form>
+        }
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr>@if (podeReceber) { <th scope="col"><span class="visually-hidden">Selecionar para recebimento</span></th> }<th>Patrimônio</th><th>Origem</th><th>Destino</th><th>Situação</th><th>Responsáveis</th><th>Ações</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Registros)
+                    {
+                        <tr>
+                            @if (podeReceber)
+                            {
+                                <td>
+                                    @if (item.Estado == EstadoTransferencia.Pendente)
+                                    {
+                                        <input type="checkbox" class="form-check-input" form="receberTransferenciasEmLote" name="ids" value="@item.Id"
+                                               aria-label="Selecionar @item.Patrimonio para recebimento em @item.Destino" />
+                                    }
+                                </td>
+                            }
+                            <td><a asp-action="Transferencias" asp-route-patrimonio="@item.Patrimonio">@item.Patrimonio</a></td>
+                            <td>@item.Origem</td><td>@item.Destino</td><td>@(item.Estado == EstadoTransferencia.Pendente ? "Aguardando recebimento" : item.Estado.ToString())</td>
+                            <td><div>@item.SolicitadaPor · @item.SolicitadaEm.ToString("dd/MM/yyyy HH:mm")</div>
+                                @if (item.EncerradaEm is { } fim) { <small class="text-muted">@item.EncerradaPor · @fim.ToString("dd/MM/yyyy HH:mm")</small> }
+                            </td>
+                            <td>
+                                @if (item.Estado != EstadoTransferencia.Cancelada)
+                                {
+                                    <a asp-action="TermoTransferencia" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary mb-1">Termo de transferência</a>
+                                }
+                                @if (item.Estado == EstadoTransferencia.Pendente && PermissoesEstoque.Pode(User, PermissoesEstoque.Receber))
+                                {
+                                    <form asp-action="EncerrarTransferencia" asp-route-id="@item.Id" method="post" class="d-flex flex-wrap gap-2">
+                                        <button name="receber" value="true" type="submit" class="btn btn-sm btn-primary">Confirmar recebimento</button>
+                                        @if (PermissoesEstoque.Pode(User, PermissoesEstoque.Enviar)) { <button name="receber" value="false" type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button> }
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

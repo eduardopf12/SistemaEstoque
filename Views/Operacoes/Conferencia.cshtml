@@ -1,0 +1,138 @@
+@using Estoque.Models
+@model ConferenciaDetalhes
+@{
+    var conf = Model.Conferencia;
+    ViewData["Title"] = conf.Nome;
+    var consolidados = conf.Contagens.GroupBy(c => c.ProdutoId).OrderBy(g => g.First().ProdutoNome);
+}
+
+<nav class="ficha-voltar" aria-label="Navegação da conferência">
+    <a asp-action="Inventario"><span aria-hidden="true">←</span> Voltar às conferências</a>
+</nav>
+<header class="ficha-resumo">
+    <div class="ficha-metadados">
+        <span class="studio-status @(conf.Estado == EstadoConferencia.Aprovada ? "studio-status-in" : "admin-tag")">@(conf.Estado == EstadoConferencia.Revisao ? "Em revisão" : conf.Estado.ToString())</span>
+    </div>
+    <h1 class="ficha-titulo">@conf.Nome</h1>
+    <p class="ficha-subtitulo">Aberta por @conf.AbertaPor em <time datetime="@conf.AbertaEm.ToString("s")">@conf.AbertaEm.ToString("dd/MM/yyyy HH:mm")</time></p>
+</header>
+<partial name="_Mensagem" />
+@{
+    string[] etapas = ["Contagem", "Em revisão", "Aprovada"];
+    var podeContar = PermissoesEstoque.Pode(User, PermissoesEstoque.Conferir);
+    var podeAprovar = PermissoesEstoque.Pode(User, PermissoesEstoque.Aprovar);
+    var progresso = conf.Estado switch
+    {
+        EstadoConferencia.Contagem => new ProgressoOperacao(etapas, 0, podeContar
+            ? conf.Contagens.Count == 0 ? "Próxima ação: registre as contagens por setor." : "Próxima ação: confira todos os setores e envie para revisão."
+            : "Aguardando o registro das contagens."),
+        EstadoConferencia.Revisao => new ProgressoOperacao(etapas, 1, podeAprovar
+            ? "Próxima ação: revise as divergências e decida se os ajustes devem ser aprovados."
+            : "Aguardando a decisão de um gerente ou administrador."),
+        EstadoConferencia.Aprovada => new ProgressoOperacao(etapas, 2, "Conferência encerrada."),
+        _ => new ProgressoOperacao(etapas, -1, "Conferência encerrada.", "Conferência cancelada")
+    };
+}
+<partial name="_ProgressoOperacao" model="progresso" />
+@if (conf.Estado == EstadoConferencia.Contagem && PermissoesEstoque.Pode(User, PermissoesEstoque.Conferir))
+{
+    <form asp-action="Contar" asp-route-id="@conf.Id" method="post" class="card card-body mb-4">
+        <h2 class="studio-filter-title">Registrar contagem por setor</h2>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="produtoId" class="form-label">Produto</label>
+                <select class="form-select" id="produtoId" name="produtoId" required>
+                    <option value="">Selecione</option>
+                    @foreach (var item in Model.Produtos) { <option value="@item.Id" selected="@(ViewBag.ProdutoSelecionado == item.Id ? "selected" : null)">@item.Nome · saldo @item.Saldo</option> }
+                </select>
+            </div>
+            <div class="col-md-3"><label for="setor" class="form-label">Unidade ou setor</label><input id="setor" name="setor" class="form-control" required maxlength="120" /></div>
+            <div class="col-md-2"><label for="quantidade" class="form-label">Contagem física</label><input id="quantidade" name="quantidade" class="form-control" type="number" min="0" step="1" required /></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Registrar</button></div>
+        </div>
+        <partial name="_LocaisSejus" model=' "setor" ' />
+        <div class="form-text">Uma nova contagem do mesmo produto e setor substitui a anterior.</div>
+    </form>
+}
+@if (conf.Estado == EstadoConferencia.Contagem && PermissoesEstoque.Pode(User, PermissoesEstoque.Conferir))
+{
+    <details class="studio-panel mb-4">
+        <summary class="studio-panel-heading fw-semibold">Contar por lista de patrimônios</summary>
+        <form asp-action="ContarPatrimonios" asp-route-id="@conf.Id" method="post" class="studio-panel-footer">
+            <label for="setorScan" class="form-label">Unidade ou setor conferido</label>
+            <input id="setorScan" name="setor" class="form-control" required maxlength="120" />
+            <div class="mb-3"><partial name="_LocaisSejus" model=' "setorScan" ' /></div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <label for="patrimoniosScan" class="form-label mb-0">Patrimônios</label>
+            </div>
+            <textarea id="patrimoniosScan" name="patrimonios" class="form-control" rows="3" maxlength="6100" required aria-describedby="ajudaScan"></textarea>
+            <p id="ajudaScan" class="form-text">Digite ou cole até 50 patrimônios, um por linha. O registro substitui a contagem anterior destes produtos no setor.</p>
+            <button type="submit" class="btn btn-primary">Registrar contagem</button>
+            <button type="submit" class="btn btn-outline-primary mt-2"
+                    asp-action="ConferirDivergenciasQr" asp-route-id="@conf.Id" formnovalidate>Ver divergências</button>
+        </form>
+    </details>
+}
+<section class="studio-panel mb-4">
+    <div class="studio-panel-heading"><h2>Comparação com o saldo inicial</h2></div>
+    @if (conf.Contagens.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma contagem registrada.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Produto</th><th>Contagens por setor</th><th>Saldo inicial</th><th>Total contado</th><th>Diferença</th></tr></thead>
+                <tbody>
+                    @foreach (var grupo in consolidados)
+                    {
+                        var inicial = grupo.First().SaldoInicial;
+                        var total = grupo.Sum(item => (long)item.Quantidade);
+                        var delta = total - inicial;
+                        <tr>
+                            <td class="fw-semibold">@grupo.First().ProdutoNome</td>
+                            <td>
+                                <ul class="list-unstyled mb-0">
+                                    @foreach (var item in grupo.OrderBy(c => c.Setor))
+                                    {
+                                        <li>@item.Setor · @item.Quantidade <small class="text-muted">(@item.ContadoPor, @item.ContadoEm.ToString("dd/MM HH:mm"))</small></li>
+                                    }
+                                </ul>
+                            </td>
+                            <td>@inicial</td><td>@total</td><td><span class="studio-status @(delta == 0 ? "studio-status-in" : "studio-status-out")">@delta.ToString("+0;-0;0")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+@if (conf.Estado == EstadoConferencia.Contagem && conf.Contagens.Count > 0 && PermissoesEstoque.Pode(User, PermissoesEstoque.Conferir))
+{
+    <form asp-action="EnviarConferencia" asp-route-id="@conf.Id" method="post" class="card card-body mb-4">
+        <div class="form-check mb-3">
+            <input id="completa" name="completa" value="true" type="checkbox" class="form-check-input" required />
+            <label for="completa" class="form-check-label">Confirmei a contagem em todos os setores onde os produtos listados estão armazenados.</label>
+        </div>
+        <button class="btn btn-primary align-self-start" type="submit">Enviar para revisão</button>
+    </form>
+}
+@if (PermissoesEstoque.Pode(User, PermissoesEstoque.Aprovar) && conf.Estado is EstadoConferencia.Revisao or EstadoConferencia.Contagem)
+{
+    <form asp-action="DecidirConferencia" asp-route-id="@conf.Id" method="post" class="card card-body mb-4">
+        <label for="motivo" class="form-label">Motivo da decisão</label>
+        <textarea id="motivo" name="motivo" class="form-control mb-3" maxlength="500" rows="2" required></textarea>
+        <div class="d-flex flex-wrap gap-2">
+            @if (conf.Estado == EstadoConferencia.Revisao)
+            {
+                <button type="submit" name="aprovar" value="true" class="btn btn-primary">Aprovar ajustes</button>
+            }
+            <button type="submit" name="aprovar" value="false" class="btn btn-outline-danger">Cancelar conferência</button>
+        </div>
+    </form>
+}
+@if (conf.DecididaEm is { } data)
+{
+    <div class="card card-body"><strong>Encerrada por @conf.DecididaPor em @data.ToString("dd/MM/yyyy HH:mm")</strong><span>@conf.Motivo</span></div>
+}

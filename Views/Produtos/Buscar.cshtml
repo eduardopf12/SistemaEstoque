@@ -1,0 +1,97 @@
+@model Estoque.Models.BuscaEstoqueViewModel
+@{
+    ViewData["Title"] = "Buscar no estoque";
+    var tecnico = ViewBag.EquipamentoTi as Estoque.Models.EquipamentoTi;
+}
+
+<div class="page-heading"><h1>Buscar no estoque</h1></div>
+
+<form asp-action="Buscar" method="get" class="card card-body mb-4">
+    <label for="termo" class="form-label">Nome do produto ou número do patrimônio</label>
+    <div class="d-flex flex-wrap gap-2">
+        <input id="termo" name="termo" value="@Model.Termo" maxlength="120" required type="search"
+               class="form-control w-auto flex-grow-1" />
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </div>
+    @Html.ValidationMessage("termo", null, new { @class = "text-danger" })
+</form>
+
+@if (ViewData.ModelState.IsValid && Model.Termo.Length > 0)
+{
+    @if (tecnico != null)
+    {
+        <section class="card card-body mb-4">
+            <h2 class="h5">Patrimônio @tecnico.Patrimonio</h2>
+            <p>@tecnico.Modelo</p>
+            <div><a asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@tecnico.Patrimonio" class="btn btn-primary">Abrir ficha do patrimônio</a></div>
+        </section>
+    }
+    else if (Model.UltimaMovimentacao is { } ultima)
+    {
+        <section class="card card-body mb-4" aria-labelledby="patrimonioEncontrado">
+            <h2 class="h5" id="patrimonioEncontrado">Patrimônio @ultima.Patrimonio</h2>
+            <p class="mb-2"><strong>@(ultima.Produto?.Nome ?? "Produto indisponível")</strong>@(ultima.Produto is { } localizado ? $" · {localizado.Estoque} em estoque" : "")</p>
+            <p class="text-muted">Última movimentação: @(ultima.Tipo == "Saida" ? "Saída" : ultima.Tipo) · @ultima.Data.ToString("dd/MM/yyyy HH:mm") · @ultima.Setor</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@ultima.Patrimonio">Ver ficha do patrimônio</a>
+                <a class="btn btn-outline-secondary" asp-controller="Operacoes" asp-action="Transferencias" asp-route-patrimonio="@ultima.Patrimonio">Transferências</a>
+                @if (ultima.Produto is { } produtoConferencia)
+                {
+                    <a class="btn btn-outline-secondary" asp-controller="Operacoes" asp-action="Inventario" asp-route-produtoId="@produtoConferencia.Id">Conferir estoque</a>
+                }
+                @if (Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Movimentar) && ultima.Produto is { Estoque: > 0 } vinculado && !string.Equals(ultima.Tipo, "Saida", StringComparison.OrdinalIgnoreCase))
+                {
+                    <a class="btn btn-primary" asp-controller="Movimentacoes" asp-action="Create"
+                       asp-route-produtoId="@vinculado.Id" asp-route-patrimonio="@ultima.Patrimonio">Registrar saída</a>
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Produtos.Count > 0)
+    {
+        <section aria-labelledby="produtosEncontrados">
+            <h2 class="h5" id="produtosEncontrados">Produtos encontrados</h2>
+            <div class="row g-3">
+                @foreach (var produto in Model.Produtos.Take(20))
+                {
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <article class="card card-body h-100">
+                            <h3 class="h6 fw-bold">@produto.Nome</h3>
+                            @if (!string.IsNullOrWhiteSpace(produto.Descricao))
+                            {
+                                <p class="text-muted mb-2">@produto.Descricao</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(produto.Patrimonio))
+                            {
+                                <p class="text-muted mb-2">Patrimônio @produto.Patrimonio</p>
+                            }
+                            <p class="mb-3"><strong>@produto.Estoque</strong> em estoque</p>
+                            <div class="d-flex flex-wrap gap-2 mt-auto">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Movimentacoes"
+                                   asp-action="HistoricoPatrimonio" asp-route-produtoId="@produto.Id">Ver histórico</a>
+                                @if (!string.IsNullOrWhiteSpace(produto.Patrimonio))
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Operacoes" asp-action="Patrimonio" asp-route-patrimonio="@produto.Patrimonio">Ver ficha do patrimônio</a>
+                                }
+                                @if (produto.Estoque > 0 && Estoque.Models.PermissoesEstoque.Pode(User, Estoque.Models.PermissoesEstoque.Movimentar))
+                                {
+                                    <a class="btn btn-sm btn-primary" asp-controller="Movimentacoes" asp-action="Create"
+                                       asp-route-produtoId="@produto.Id">Registrar saída</a>
+                                }
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+            @if (Model.Produtos.Count > 20)
+            {
+                <p class="text-muted mt-3">Mostrando 20 resultados. Refine a busca para encontrar outros produtos.</p>
+            }
+        </section>
+    }
+    else if (Model.UltimaMovimentacao == null && tecnico == null)
+    {
+        <p class="alert alert-secondary" role="status">Nenhum produto ou patrimônio encontrado.</p>
+    }
+}

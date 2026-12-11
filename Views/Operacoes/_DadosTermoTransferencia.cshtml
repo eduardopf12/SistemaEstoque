@@ -1,0 +1,18 @@
+@model Estoque.Models.TermoTransferenciaDados
+@{ var t = Model.Transferencia; }
+<h2 class="termo-titulo">Termo de transferência de equipamento</h2>
+<dl class="termo-dados">
+    <div><dt>Registro</dt><dd>#@t.Id</dd></div>
+    <div><dt>Situação</dt><dd>@(t.EncerradaEm.HasValue ? "Recebimento confirmado" : "Aguardando recebimento")</dd></div>
+    <div><dt>Patrimônio</dt><dd>@t.Patrimonio</dd></div>
+    <div><dt>Equipamento</dt><dd>@(Model.Equipamento ?? "Não informado")</dd></div>
+    <div><dt>Setor de origem</dt><dd>@t.Origem</dd></div>
+    <div><dt>Setor de destino</dt><dd>@t.Destino</dd></div>
+    <div><dt>Enviado por</dt><dd>@t.SolicitadaPor</dd></div>
+    <div><dt>Data do envio</dt><dd>@t.SolicitadaEm.ToString("dd/MM/yyyy HH:mm")</dd></div>
+    @if (t.EncerradaEm is { } recebimento)
+    {
+        <div><dt>Recebido por</dt><dd>@t.EncerradaPor</dd></div>
+        <div><dt>Data do recebimento</dt><dd>@recebimento.ToString("dd/MM/yyyy HH:mm")</dd></div>
+    }
+</dl>

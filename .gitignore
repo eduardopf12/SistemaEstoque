@@ -15,3 +15,10 @@ wwwroot/uploads/
 
 # User secrets
 secrets.json
+
+# Arquivos locais e dados do banco
+App_Data/
+wwwroot/backups/
+*.csproj.user
+*.pubxml.user
+appsettings.*.local.json

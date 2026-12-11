@@ -1,4 +1,4 @@
-﻿@model Estoque.Models.Movimentacao
+@model Estoque.Models.Movimentacao
 
 <!-- TÍTULO -->
 <div class="mb-4">
@@ -74,11 +74,13 @@
 
                     <!-- SETOR RESPONSÁVEL -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Setor Responsável</label>
+                        <label asp-for="Setor" class="form-label fw-semibold">Unidade ou setor responsável</label>
                         <input asp-for="Setor"
                                type="text"
                                class="form-control"
-                               placeholder="Informe o setor responsável" />
+                               placeholder="Digite a unidade ou setor" />
+                        <div class="form-text">Se o local não estiver na lista, digite o nome completo.</div>
+                        <partial name="_LocaisSejus" model=' "Setor" ' />
                         <span asp-validation-for="Setor" class="text-danger"></span>
                     </div>
 

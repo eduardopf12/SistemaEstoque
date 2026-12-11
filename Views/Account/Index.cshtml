@@ -1,68 +1,106 @@
-﻿@model IEnumerable<Estoque.Models.Usuario>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <!-- Título + ajuda lado a lado -->
-    <div class="d-flex align-items-center gap-2">
-        <h2 class="mb-0">Usuários</h2>
-        <button class="btn btn-sm btn-outline-secondary p-1"
-                data-bs-toggle="tooltip"
-                title="Aqui você cadastra todos Usuários.">
-            ❔
-        </button>
-    </div>
-
-    <!-- Botão Novo Usuário -->
-    <a asp-controller="Account"
-       asp-action="Register"
-       class="btn btn-primary">
-        ➕ Novo Usuário
-    </a>
+@model Estoque.Models.PainelUsuarios
+@{
+    ViewData["Title"] = "Usuários";
+}
+<header class="studio-page-heading">
+    <div><h1>Usuários</h1><p>Gerencie contas, perfis e acessos ao estoque.</p></div>
+    <a asp-action="Register" class="btn btn-primary studio-primary"><span aria-hidden="true">+</span> Novo usuário</a>
+</header>
+@if (TempData["Sucesso"] is string sucesso) { <div class="alert alert-success" role="status">@sucesso</div> }
+@if (TempData["Erro"] is string erro) { <div class="alert alert-danger" role="alert">@erro</div> }
+<div class="admin-stats" aria-label="Resumo de contas">
+    <div class="studio-panel"><span>Total de contas</span><strong>@Model.Total</strong></div>
+    <div class="studio-panel"><span>Contas ativas</span><strong>@Model.Ativos</strong></div>
+    <div class="studio-panel"><span>Administradores ativos</span><strong>@Model.Administradores</strong></div>
 </div>
-
-
-<table class="table table-hover align-middle">
-    <thead class="table-light">
-        <tr>
-            <th>Nome</th>
-            <th>Email</th>
-            <th>Perfil</th>
-            <th style="width: 180px;">Ações</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var u in Model)
-        {
-            <tr>
-                <td>@u.Nome</td>
-                <td>@u.Email</td>
-                <td>
-                    <span class="badge @(u.Perfil == "Admin" ? "bg-warning text-dark" : "bg-secondary")">
-                        @u.Perfil
-                    </span>
-                </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-warning">
-                        ✏️
-                    </a>
-
-                    <a asp-action="ToggleStatus" asp-route-id="@u.Id"
-                       class="btn btn-sm @(u.Ativo ? "btn-outline-secondary" : "btn-outline-success")"
-                       title="@(u.Ativo ? "Desativar" : "Ativar")">
-                        @(u.Ativo ? "🚫" : "✅")
-                    </a>
-
-                    <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-danger"
-                                onclick="return confirm('Excluir permanentemente este usuário?');">
-                            🗑️
-                        </button>
-                    </form>
-
-                </td>
-
-            </tr>
-        }
-    </tbody>
-</table>
+<form asp-action="Index" method="get" class="studio-panel admin-filter" data-loading-lista>
+    <div class="row g-3">
+        <div class="col-lg">
+            <label for="busca" class="form-label">Buscar usuário</label>
+            <input type="search" class="form-control" id="busca" name="busca" value="@Model.Busca" placeholder="Nome ou e-mail" maxlength="160" />
+        </div>
+        <div class="col-6 col-lg-2">
+            <label for="status" class="form-label">Status</label>
+            <select class="form-select" name="status" id="status">
+                <option value="">Todos</option>
+                <option value="ativos" selected="@(Model.Status == "ativos" ? "selected" : null)">Ativos</option>
+                <option value="inativos" selected="@(Model.Status == "inativos" ? "selected" : null)">Inativos</option>
+            </select>
+        </div>
+        <div class="col-lg-auto d-flex align-items-end gap-2"><button type="submit" class="btn btn-primary">Filtrar</button><a asp-action="Index" class="btn btn-outline-secondary">Limpar</a></div>
+    </div>
+    <details class="filtros-avancados">
+        <summary class="studio-disclosure">Mais filtros @if (Model.Perfil.Length > 0) { <span class="studio-count">1 ativo</span> }</summary>
+        <div class="row g-2 align-items-end">
+        <div class="col-sm-6 col-md-4">
+            <label for="perfil" class="form-label">Perfil</label>
+            <select class="form-select" name="perfil" id="perfil">
+                <option value="">Todos</option>
+                @foreach (var perfil in Model.Perfis) { <option value="@perfil" selected="@(string.Equals(perfil, Model.Perfil, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@perfil</option> }
+            </select>
+        </div>
+            <div class="col-auto"><button type="submit" class="btn btn-sm btn-outline-primary">Aplicar filtros</button></div>
+        </div>
+    </details>
+</form>
+<section class="studio-panel admin-results" aria-labelledby="contas-titulo">
+    <div class="studio-panel-heading"><h2 id="contas-titulo">Contas <span class="studio-count">@Model.Usuarios.Count</span></h2></div>
+    @if (Model.Usuarios.Count == 0)
+    {
+        <partial name="_EstadoLista" model='new Estoque.Models.EstadoLista("Nenhuma conta corresponde aos filtros.", Url.Action("Index"), "Limpar filtros")' />
+    }
+    else
+    {
+        <div class="app-table-scroll" tabindex="0" role="region" aria-label="Contas de usuários">
+            <table class="table table-hover align-middle mb-0 admin-table">
+                <thead><tr><th>Usuário</th><th>Acesso</th><th>Último acesso</th><th>Ações</th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model.Usuarios)
+                    {
+                        var minhaConta = string.Equals(u.Email, Model.EmailAtual, StringComparison.OrdinalIgnoreCase);
+                        <tr>
+                            <td class="admin-primary">
+                                <div class="admin-person">
+                                    <span class="studio-avatar" aria-hidden="true">@(string.IsNullOrWhiteSpace(u.Nome) ? "?" : u.Nome.Trim()[0].ToString().ToUpperInvariant())</span>
+                                    <div><strong>@u.Nome</strong> @if (minhaConta) { <small class="text-muted">· Você</small> }<div class="text-muted small">@u.Email</div></div>
+                                </div>
+                            </td>
+                            <td data-label="Acesso"><div class="d-flex gap-1 flex-wrap"><span class="studio-status admin-tag">@(u.Perfil == "Admin" ? "Administrador" : u.Perfil == "Usuario" ? "Usuário" : u.Perfil)</span><span class="studio-status @(u.Ativo ? "studio-status-in" : "admin-neutral")">@(u.Ativo ? "Ativo" : "Inativo")</span></div></td>
+                            <td class="text-nowrap" data-label="Último acesso">@(u.UltimoLogin?.ToString("dd/MM/yyyy HH:mm") ?? "Sem acesso registrado")</td>
+                            <td class="admin-actions">
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Editar</a>
+                                    @if (!minhaConta && !(u.Ativo && u.Perfil == "Admin" && Model.Administradores <= 1))
+                                    {
+                                        <form asp-action="ToggleStatus" asp-route-id="@u.Id" method="post">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(u.Ativo ? "Desativar" : "Ativar")</button>
+                                        </form>
+                                        <form asp-action="Delete" asp-route-id="@u.Id" method="post">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Excluir permanentemente esta conta?');">Excluir</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<section class="studio-panel admin-results" aria-labelledby="atividade-contas">
+    <div class="studio-panel-heading"><h2 id="atividade-contas">Atividade recente das contas</h2></div>
+    @if (Model.Atividade.Count == 0)
+    {
+        <p class="studio-panel-message">Nenhuma alteração de conta registrada.</p>
+    }
+    else
+    {
+        <ol class="patrimonio-timeline list-unstyled mb-0">
+            @foreach (var item in Model.Atividade)
+            {
+                <li><div><strong>@item.Acao · @item.Alvo</strong><div class="text-muted small">Por @item.Usuario</div></div><time class="text-muted" datetime="@item.Data.ToString("s")">@item.Data.ToString("dd/MM/yyyy HH:mm")</time></li>
+            }
+        </ol>
+    }
+</section>

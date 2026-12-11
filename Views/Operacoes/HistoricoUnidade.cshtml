@@ -1,0 +1,79 @@
+@model Estoque.Models.HistoricoUnidadeDados
+@{
+    ViewData["Title"] = "Histórico por unidade";
+    string unidade = ViewBag.Unidade;
+}
+<header class="studio-page-heading">
+    <div><h1>Histórico por unidade</h1><p>Consulte os movimentos registrados e a localização atual dos equipamentos.</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="PatrimoniosPorSetor" asp-route-unidade="@unidade" class="btn btn-outline-secondary">Localização por unidade</a>
+        @if (unidade.Length > 0)
+        {
+            <a asp-action="HistoricoUnidade" asp-route-unidade="@unidade" asp-route-desde="@ViewBag.Desde"
+               asp-route-ate="@ViewBag.Ate" asp-route-pdf="true" class="btn btn-primary">Baixar PDF</a>
+        }
+    </div>
+</header>
+<form asp-action="HistoricoUnidade" method="get" class="studio-panel p-3 mb-3">
+    <div class="row g-3 align-items-start">
+        <div class="col-md"><label for="unidade" class="form-label">Unidade ou setor</label><input id="unidade" name="unidade" value="@unidade" maxlength="120" required class="form-control" /><partial name="_LocaisSejus" model='"unidade"' /></div>
+        <div class="col-md"><label for="desde" class="form-label">De</label><input id="desde" name="desde" type="date" value="@ViewBag.Desde" class="form-control" /></div>
+        <div class="col-md"><label for="ate" class="form-label">Até</label><input id="ate" name="ate" type="date" value="@ViewBag.Ate" class="form-control" /></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">Consultar</button><a asp-action="HistoricoUnidade" class="btn btn-outline-secondary">Limpar filtros</a></div>
+    </div>
+</form>
+@if (unidade.Length > 0)
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md"><div class="studio-panel p-3 h-100"><div class="small text-body-secondary">Unidade consultada</div><strong class="fs-5">@unidade</strong></div></div>
+        <div class="col-md"><div class="studio-panel p-3 h-100"><div class="small text-body-secondary">Movimentações no período</div><strong class="fs-5">@Model.Total</strong></div></div>
+        <div class="col-md"><div class="studio-panel p-3 h-100"><div class="small text-body-secondary">Patrimônios na unidade</div><strong class="fs-5">@Model.Atuais.Count</strong></div></div>
+    </div>
+    <details class="studio-panel mb-3">
+        <summary class="studio-panel-heading fw-semibold">Patrimônios localizados em @unidade <span class="studio-count">@Model.Atuais.Count</span></summary>
+        @if (Model.Atuais.Count == 0) { <p class="studio-panel-message">Nenhum patrimônio localizado nesta unidade.</p> }
+        else
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var item in Model.Atuais)
+                {
+                    <li class="list-group-item"><a asp-action="Patrimonio" asp-route-patrimonio="@item.Codigo">@item.Codigo</a> · @item.Produto · @item.Setor</li>
+                }
+            </ul>
+        }
+    </details>
+    <section class="studio-panel">
+        <div class="studio-panel-heading"><h2>Movimentações da unidade <span class="studio-count">@Model.Total</span></h2></div>
+        @if (Model.Eventos.Count == 0) { <p class="studio-panel-message">Nenhum lançamento neste período.</p> }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Data</th><th>Movimentação</th><th>Patrimônio</th><th>Produto</th><th>Local</th></tr></thead>
+                    <tbody>
+                    @foreach (var evento in Model.Eventos)
+                    {
+                        <tr><td>@evento.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (evento.Transferencia) { <a asp-action="Transferencias" asp-route-patrimonio="@evento.Patrimonio">@evento.Acao</a> }
+                                else { <a asp-controller="Movimentacoes" asp-action="Details" asp-route-id="@evento.Id">@evento.Acao</a> }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(evento.Patrimonio)) { <a asp-action="Patrimonio" asp-route-patrimonio="@evento.Patrimonio">@evento.Patrimonio</a> }
+                            </td>
+                            <td>@evento.Produto</td><td>@evento.Local</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.Paginas > 1)
+        {
+            <nav class="p-3 d-flex gap-3 align-items-center" aria-label="Páginas do histórico">
+                @if (Model.Pagina > 1) { <a asp-action="HistoricoUnidade" asp-route-unidade="@unidade" asp-route-desde="@ViewBag.Desde" asp-route-ate="@ViewBag.Ate" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+                <span>Página @Model.Pagina de @Model.Paginas</span>
+                @if (Model.Pagina < Model.Paginas) { <a asp-action="HistoricoUnidade" asp-route-unidade="@unidade" asp-route-desde="@ViewBag.Desde" asp-route-ate="@ViewBag.Ate" asp-route-pagina="@(Model.Pagina + 1)">Próxima</a> }
+            </nav>
+        }
+    </section>
+}

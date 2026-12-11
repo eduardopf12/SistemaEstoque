@@ -1,331 +1,184 @@
-﻿@model IEnumerable<Estoque.Models.Movimentacao>
+@using Estoque.Models
+@model IEnumerable<Estoque.Models.Movimentacao>
 
 @{
     ViewData["Title"] = "Movimentações de Estoque";
+    int total = ViewBag.TotalMovimentacoes ?? Model.Count();
+    int pagina = ViewBag.Pagina ?? 1;
+    int paginas = ViewBag.Paginas ?? 1;
+    long entradas = ViewBag.TotalEntradas ?? 0L;
+    long saidas = ViewBag.TotalSaidas ?? 0L;
+    var enderecoLista = Context.Request.PathBase.ToString() + Context.Request.Path + Context.Request.QueryString;
+    var filtros = (Estoque.Models.FiltrosMovimentacoes?)ViewBag.Filtros ?? new Estoque.Models.FiltrosMovimentacoes();
+    var parametrosExportacao = new Dictionary<string, string>();
+    var totalAvancados = (string.IsNullOrWhiteSpace(filtros.Patrimonio) ? 0 : 1)
+        + (filtros.Inicio.HasValue || filtros.Fim.HasValue ? 1 : 0);
+    if (!string.IsNullOrWhiteSpace(filtros.Produto)) parametrosExportacao["produto"] = filtros.Produto;
+    if (!string.IsNullOrWhiteSpace(filtros.Tipo)) parametrosExportacao["tipo"] = filtros.Tipo;
+    if (!string.IsNullOrWhiteSpace(filtros.Setor)) parametrosExportacao["setor"] = filtros.Setor;
+    if (!string.IsNullOrWhiteSpace(filtros.Patrimonio)) parametrosExportacao["patrimonio"] = filtros.Patrimonio;
+    if (filtros.Inicio is { } inicio) parametrosExportacao["inicio"] = inicio.ToString("yyyy-MM-dd");
+    if (filtros.Fim is { } fim) parametrosExportacao["fim"] = fim.ToString("yyyy-MM-dd");
 }
 
-<!-- ================= TÍTULO ================= -->
-<div class="d-flex align-items-center mb-4">
-    <h2 class="fw-bold mb-0">🔄 Movimentações de Estoque</h2>
-    <button class="btn btn-sm btn-outline-secondary ms-2" data-bs-toggle="tooltip"
-            title="Aqui você acompanha todas as entradas e saídas de produtos do estoque, com data, setor, patrimônio e fotos.">
-        ❔
-    </button>
-</div>
+<header class="studio-page-heading">
+    <div><h1>Movimentações</h1><p>Consulte entradas e saídas e exporte o histórico do estoque.</p></div>
+    @if (PermissoesEstoque.Pode(User, PermissoesEstoque.Movimentar))
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="DevolucoesPendentes" class="btn btn-outline-secondary">Devoluções</a>
+            <a asp-action="CorrigirProdutosEmLote" class="btn btn-outline-secondary">Corrigir produtos em lote</a>
+            <a asp-action="Lote" class="btn btn-outline-primary">Registrar em lote</a>
+            <a asp-action="Create" class="btn btn-primary studio-primary"><span aria-hidden="true">+</span> Nova movimentação</a>
+        </div>
+    }
+</header>
 
-<!-- ================= FILTROS ================= -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <div class="row g-2">
+@if (TempData["MovimentacaoSucesso"] is string sucesso)
+{
+    <div class="alert alert-success" role="status">@sucesso</div>
+}
 
-<<<<<<< HEAD
-            <div class="col-md-3">
-=======
-            <div class="col-md-4">
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                <input type="text"
-                       id="searchProduto"
-                       class="form-control"
-                       placeholder="🔍 Produto"
-                       autocomplete="off"
-                       data-bs-toggle="tooltip"
-                       title="Filtra pelo nome do produto" />
-            </div>
-
-<<<<<<< HEAD
-            <div class="col-md-2">
-=======
-            <div class="col-md-3">
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                <select id="tipoFilter"
-                        class="form-select"
-                        data-bs-toggle="tooltip"
-                        title="Filtra movimentações de entrada ou saída">
-                    <option value="">📦 Todos os tipos</option>
-                    <option value="Entrada">Entrada</option>
-                    <option value="Saida">Saída</option>
-                </select>
-            </div>
-
-            <div class="col-md-3">
-                <input type="text"
-                       id="setorFilter"
-                       class="form-control"
-                       placeholder="🏢 Setor / Responsável"
-                       data-bs-toggle="tooltip"
-                       title="Filtra pelo setor ou responsável" />
-            </div>
-
-<<<<<<< HEAD
-            <div class="col-md-2">
-                <input type="text"
-                       id="searchPatrimonio"
-                       class="form-control"
-                       placeholder="💳 Patrimônio"
-                       data-bs-toggle="tooltip"
-                       title="Filtra pelo número do patrimônio" />
-            </div>
-
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-            <div class="col-md-2 d-grid">
-                <a asp-action="Create"
-                   class="btn btn-primary"
-                   data-bs-toggle="tooltip"
-                   title="Registrar nova movimentação de estoque">
-                    ➕ Nova
-                </a>
-            </div>
-
+<form asp-action="Index" method="get" class="card card-body studio-filter mb-4" data-loading-lista>
+    <h2 class="studio-filter-title">Filtrar movimentações</h2>
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="row g-2 align-items-end">
+        <div class="col-sm">
+            <label for="searchProduto" class="form-label">Produto</label>
+            <input type="search" id="searchProduto" name="produto" value="@filtros.Produto" class="form-control"
+                   list="produtosSugeridos" autocomplete="off" maxlength="100" placeholder="Ex.: monitor, PC ou nome do produto" />
+            <datalist id="produtosSugeridos"></datalist>
+        </div>
+        <div class="col-sm">
+            <label for="setorFilter" class="form-label">Setor ou unidade</label>
+            <input type="search" id="setorFilter" name="setor" value="@filtros.Setor" class="form-control" maxlength="100" placeholder="Ex.: GTIC ou PSMA 2" />
+        </div>
+        <div class="col-sm-4 col-lg-3">
+            <label for="tipoFilter" class="form-label">Tipo</label>
+            <select id="tipoFilter" name="tipo" class="form-select">
+                <option value="">Todos os tipos</option>
+                <option value="Entrada" selected="@(filtros.Tipo == "Entrada" ? "selected" : null)">Entrada</option>
+                <option value="Saida" selected="@(filtros.Tipo == "Saida" ? "selected" : null)">Saída</option>
+            </select>
+        </div>
+        <div class="col-sm-auto d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Limpar</a>
         </div>
     </div>
-</div>
+    <details class="filtros-avancados" open="@(!ViewData.ModelState.IsValid)">
+        <summary class="studio-disclosure">Mais filtros @if (totalAvancados > 0) { <span class="studio-count">@totalAvancados ativos</span> }</summary>
+        <div class="row g-2">
+            <div class="col-sm-6 col-lg-3"><label for="searchPatrimonio" class="form-label">Patrimônio</label><input id="searchPatrimonio" name="patrimonio" value="@filtros.Patrimonio" class="form-control" maxlength="100" /></div>
+            <div class="col-6 col-lg-3"><label for="dataInicio" class="form-label">Data inicial</label><input type="date" id="dataInicio" name="inicio" value="@filtros.Inicio?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+            <div class="col-6 col-lg-3"><label for="dataFim" class="form-label">Data final</label><input type="date" id="dataFim" name="fim" value="@filtros.Fim?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+            <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary">Aplicar filtros</button></div>
+        </div>
+    </details>
 
-<!-- ================= TABELA ================= -->
-<div class="card shadow-sm">
-    <div style="overflow-x: visible;">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Produto</th>
-                    <th class="text-center">Tipo</th>
-                    <th class="text-center">Quantidade</th>
-                    <th class="text-center">Foto</th>
-                    <th class="text-center">Patrimônio</th>
-                    <th>Setor</th>
-                    <th class="text-center">Data</th>
-                    <th class="text-center">Ações</th>
-                </tr>
-            </thead>
+    @if (ViewData.ModelState.IsValid)
+    {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top mt-3 pt-3">
+            <div class="d-flex flex-wrap align-items-center gap-2" aria-label="Totais das movimentações filtradas">
+                <span class="text-muted">@total @(total == 1 ? "movimentação" : "movimentações")</span>
+                <span class="studio-status studio-status-in">@entradas.ToString("N0") un. em entradas</span>
+                <span class="studio-status studio-status-out">@saidas.ToString("N0") un. em saídas</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="ExportarExcel" asp-all-route-data="parametrosExportacao" class="btn btn-sm btn-outline-secondary">Baixar Excel</a>
+                <a asp-action="ExportarPdf" asp-all-route-data="parametrosExportacao" class="btn btn-sm btn-outline-secondary">Baixar PDF</a>
+            </div>
+        </div>
+    }
+</form>
 
-            <tbody>
-                @if (!Model.Any())
-                {
-                    <tr>
-                        <td colspan="8" class="text-center text-muted py-4">
-                            📭 Nenhuma movimentação registrada.
-                        </td>
-                    </tr>
-                }
-                else
-                {
-                    foreach (var item in Model)
+<section class="studio-panel" aria-label="Lista de movimentações">
+    @if (!Model.Any())
+    {
+        <partial name="_EstadoLista" model='new EstadoLista("Nenhuma movimentação encontrada.", parametrosExportacao.Count > 0 ? Url.Action("Index") : null, "Limpar filtros")' />
+    }
+    else
+    {
+        <div class="app-table-scroll" tabindex="0" role="region" aria-label="Lista de movimentações">
+            <table class="table table-hover align-middle mb-0 admin-table">
+                <thead><tr><th>Produto</th><th scope="col">Patrimônio</th><th>Tipo</th><th>Quantidade</th><th>Data</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
                     {
-                        <tr>
-<<<<<<< HEAD
-                            <td>@(item.Produto?.Nome ?? "[Produto não informado]")</td>
-=======
-                            <td>@item.Produto.Nome</td>
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                            <td class="text-center">
-                                <span class="badge @(item.Tipo == "Entrada" ? "bg-success" : "bg-danger")"
-                                      data-bs-toggle="tooltip"
-                                      title="Tipo da movimentação">
-                                    @item.Tipo
-                                </span>
-                            </td>
-                            <td class="text-center">@item.Quantidade</td>
-
-                            <!-- COLUNA FOTO COM PREVIEW -->
-                            <td class="text-center">
-<<<<<<< HEAD
-                                <img src="@Url.Content(item.Produto?.Foto != null ? "~/uploads/produtos/" + item.Produto.Foto : "~/images/no-image.png")"
-                                     class="img-thumbnail preview-img"
-                                     style="max-width:50px; max-height:50px; cursor:pointer;"
-                                     data-full="@Url.Content(item.Produto?.Foto != null ? "~/uploads/produtos/" + item.Produto.Foto : "~/images/no-image.png")" />
-                            </td>
-
-                            <td class="text-center">
-                                @if (item.Id != 0)
-                                {
-                                    <a asp-action="Details" asp-route-id="@item.Id" class="link-primary fw-semibold text-decoration-none">
-                                        🔎 @(string.IsNullOrEmpty(item.Patrimonio) ? "[Sem Patrimônio]" : item.Patrimonio)
-                                    </a>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">N/A</span>
-                                }
-                            </td>
-
-                            <td>@(item.Setor ?? "[Não informado]")</td>
-=======
-                                <img src="@Url.Content(item.Produto.Foto != null ? "~/uploads/produtos/" + item.Produto.Foto : "~/images/no-image.png")"
-                                     class="img-thumbnail preview-img"
-                                     style="max-width:50px; max-height:50px; cursor:pointer;"
-                                     data-full="@Url.Content(item.Produto.Foto != null ? "~/uploads/produtos/" + item.Produto.Foto : "~/images/no-image.png")" />
-                            </td>
-
-                            <td class="text-center">
-                                <a asp-action="Details" asp-route-id="@item.Id" class="link-primary fw-semibold text-decoration-none">
-                                    🔎 @item.Patrimonio
+                        var entrada = string.Equals(item.Tipo, "Entrada", StringComparison.OrdinalIgnoreCase);
+                        <tr id="mov-@item.Id">
+                            <td class="admin-primary fw-semibold">@(item.Produto?.Nome ?? "Produto indisponível")</td>
+                            <td data-label="Patrimônio">@(string.IsNullOrWhiteSpace(item.Patrimonio) ? "Sem patrimônio" : item.Patrimonio)</td>
+                            <td data-label="Tipo"><span class="studio-status @(entrada ? "studio-status-in" : "studio-status-out")">@(item.SaidaOriginalId.HasValue ? "Entrada · Devolvido" : entrada ? "Entrada" : item.Tipo == "Saida" ? "Saída" : item.Tipo)</span></td>
+                            <td data-label="Quantidade">@item.Quantidade @item.Unidade</td>
+                            <td data-label="Data"><time class="text-nowrap" datetime="@item.Data.ToString("s")">@item.Data.ToString("dd/MM/yyyy HH:mm")</time></td>
+                            <td class="admin-actions text-end">
+                                <div class="d-inline-flex align-items-center gap-2">
+                                    @if (entrada || string.Equals(item.Tipo, "Saida", StringComparison.OrdinalIgnoreCase) ||
+                                        string.Equals(item.Tipo, "Saída", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <a asp-action="TermoEquipamentos" asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-primary text-nowrap"
+                                           aria-label="Emitir termo da movimentação @item.Id">Emitir termo</a>
+                                    }
+                                    <a asp-action="Details" asp-route-id="@item.Id" asp-route-retorno="@(enderecoLista + "#mov-" + item.Id)" class="studio-icon-button registro-olho" aria-label="Ver detalhes da movimentação @item.Id" title="Ver detalhes">
+                                    <span aria-hidden="true">👁️</span>
                                 </a>
-                            </td>
-                            <td>@item.Setor</td>
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                            <td class="text-center">@item.Data.ToString("dd/MM/yyyy")</td>
-                            <td class="text-center">
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
-                                            data-bs-toggle="dropdown"
-                                            title="Ações disponíveis">
-                                        ⚙️
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-<<<<<<< HEAD
-                                        @if (item.Id != 0)
-                                        {
-                                            <li>
-                                                <a class="dropdown-item" asp-action="Details" asp-route-id="@item.Id">
-                                                    📄 Detalhes
-                                                </a>
-                                            </li>
-                                            <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@item.Id">✏️ Editar</a></li>
-                                            <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@item.Id">🗑 Excluir</a></li>
-                                        }
-                                        else
-                                        {
-                                            <li><span class="dropdown-item text-muted">Sem ações disponíveis</span></li>
-                                        }
-=======
-                                        <li>
-                                            <a class="dropdown-item" asp-action="Details" asp-route-id="@item.Id">
-                                                📄 Detalhes
-                                            </a>
-                                        </li>
-                                        <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@item.Id">✏️ Editar</a></li>
-                                        <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@item.Id">🗑 Excluir</a></li>
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-                                    </ul>
                                 </div>
                             </td>
                         </tr>
                     }
-                }
-            </tbody>
-<<<<<<< HEAD
-
-=======
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-        </table>
-    </div>
-</div>
-
-<!-- ================= FOOTER AVISO ================= -->
-<div class="text-muted mt-3" data-bs-toggle="tooltip"
-     title="As movimentações impactam diretamente o saldo do estoque">
-    ⚠️ Atenção: Toda movimentação altera o estoque automaticamente.
-</div>
-
-<!-- ================= MODAL PREVIEW ================= -->
-<div class="modal fade" id="previewModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 bg-transparent">
-<<<<<<< HEAD
-            <div class="modal-body p-0 text-center">
-                <img id="previewImg" src="" class="img-fluid rounded shadow" style="max-height:500px;" />
-            </div>
-=======
-            <!-- Corpo do modal com a imagem -->
-            <div class="modal-body p-0 text-center">
-                <img id="previewImg" src="" class="img-fluid rounded shadow" style="max-height:500px;" />
-            </div>
-
-            <!-- Footer do modal com o botão Fechar -->
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-            <div class="modal-footer justify-content-center border-0">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    Fechar
-                </button>
-            </div>
+                </tbody>
+            </table>
         </div>
-    </div>
-</div>
+    }
+    @if (paginas > 1)
+    {
+        <nav class="studio-panel-footer d-flex align-items-center flex-wrap gap-3" aria-label="Páginas de movimentações">
+            @if (pagina > 1) { <a asp-all-route-data="parametrosExportacao" asp-route-pagina="@(pagina - 1)">Anterior</a> }
+            <span>Página @pagina de @paginas</span>
+            @if (pagina < paginas) { <a asp-all-route-data="parametrosExportacao" asp-route-pagina="@(pagina + 1)">Próxima</a> }
+        </nav>
+    }
+</section>
 
-<<<<<<< HEAD
-=======
-
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
 @section Scripts {
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
-
     <script>
-        // ✅ Tooltips
-        document.querySelectorAll('[data-bs-toggle="tooltip"]')
-            .forEach(el => new bootstrap.Tooltip(el));
+        const busca = document.getElementById("searchProduto");
+        const sugestoes = document.getElementById("produtosSugeridos");
+        let timer;
+        let consulta;
 
-<<<<<<< HEAD
-        // ✅ Função de filtragem
-        function filtrarTudo() {
-            const produto = $("#searchProduto").val().toLowerCase();
-            const tipo = $("#tipoFilter").val();
-            const setor = $("#setorFilter").val().toLowerCase();
-            const patrimonio = $("#searchPatrimonio").val().toLowerCase();
+        busca.addEventListener("input", () => {
+            clearTimeout(timer);
+            consulta?.abort();
+            sugestoes.replaceChildren();
 
-            $("table tbody tr").each(function() {
-                const nome = $(this).find("td:first").text().toLowerCase();
-                const tipoRow = $(this).find("td:nth-child(2) span").text().trim();
-                const setorRow = $(this).find("td:nth-child(6)").text().toLowerCase();
-                const patrimonioRow = $(this).find("td:nth-child(5)").text().toLowerCase();
+            const termo = busca.value.trim();
+            if (termo.length < 2) return;
 
-                const exibir = (nome.includes(produto) || !produto)
-                            && (tipoRow == tipo || !tipo)
-                            && (setorRow.includes(setor) || !setor)
-                            && (patrimonioRow.includes(patrimonio) || !patrimonio);
-=======
-                function filtrarTudo() {
-            const produto = $("#searchProduto").val().toLowerCase();
-            const tipo = $("#tipoFilter").val();
-            const setor = $("#setorFilter").val().toLowerCase();
+            const atual = new AbortController();
+            consulta = atual;
+            timer = setTimeout(async () => {
+                try {
+                    const url = new URL('@Url.Action("BuscarProdutos", "Produtos")', location.href);
+                    url.searchParams.set("term", termo);
+                    const resposta = await fetch(url, { signal: atual.signal });
+                    if (!resposta.ok) return;
 
-            $("table tbody tr").each(function() {
-                const nome = $(this).find("td:first").text().toLowerCase();
-                const tipoRow = $(this).find("td:nth-child(2) span").text().trim(); // ✅ pegar apenas o texto
-                const setorRow = $(this).find("td:nth-child(6)").text().toLowerCase();
+                    const produtos = await resposta.json();
+                    if (atual.signal.aborted) return;
 
-                const exibir = (nome.includes(produto) || !produto)
-                            && (tipoRow == tipo || !tipo)
-                            && (setorRow.includes(setor) || !setor);
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-
-                $(this).toggle(exibir);
-            });
-        }
-
-<<<<<<< HEAD
-        // ✅ Bind dos filtros
-        $("#searchProduto, #tipoFilter, #setorFilter, #searchPatrimonio").on("input change", filtrarTudo);
-=======
-
-        $("#searchProduto, #tipoFilter, #setorFilter").on("input change", filtrarTudo);
->>>>>>> eda043ff277b28cbfa62995ac8b7c7925158a77a
-
-        // ✅ Autocomplete Produto
-        $("#searchProduto").autocomplete({
-            source: function(request, response) {
-                $.ajax({
-                    url: '@Url.Action("BuscarProdutos", "Produtos")',
-                    data: { term: request.term },
-                    success: function(data) {
-                        response(data);
+                    for (const produto of produtos) {
+                        const opcao = document.createElement("option");
+                        opcao.value = produto.label;
+                        sugestoes.append(opcao);
                     }
-                });
-            },
-            minLength: 1,
-            select: function(event, ui) {
-                $("#searchProduto").val(ui.item.label);
-                filtrarTudo();
-                return false;
-            }
+                } catch {
+                    // A busca aceita texto livre mesmo quando as sugestões estão indisponíveis.
+                }
+            }, 200);
         });
 
-        // ✅ Preview de imagem
-        $(".preview-img").on("click", function() {
-            const fullSrc = $(this).data("full");
-            $("#previewImg").attr("src", fullSrc);
-            var modal = new bootstrap.Modal(document.getElementById("previewModal"));
-            modal.show();
-        });
     </script>
 }

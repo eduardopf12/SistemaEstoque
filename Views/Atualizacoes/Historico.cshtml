@@ -1,4 +1,4 @@
-﻿@model IEnumerable<Estoque.Models.AtualizacaoSistema>
+@model IEnumerable<Estoque.Models.AtualizacaoSistema>
 
 @{
     ViewData["Title"] = "Histórico de Atualizações";
@@ -146,23 +146,43 @@
         </div>
     }
 </div>
+<p id="semAtualizacoesFiltro" class="text-body-secondary text-center" hidden>Nenhuma atualização corresponde aos filtros.</p>
 <script>
-    const inputBusca = document.getElementById("filtroTexto");
+    (() => {
+        const busca = document.getElementById("filtroTexto");
+        const botoes = [...document.querySelectorAll("button[data-tipo]")];
+        const itens = [...document.querySelectorAll(".atualizacao-item")];
+        const vazio = document.getElementById("semAtualizacoesFiltro");
+        const normalizar = valor => (valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+        let filtro = "todos";
 
-    inputBusca.addEventListener("keyup", function () {
-        const termo = inputBusca.value.toLowerCase();
-        const itens = document.querySelectorAll(".atualizacao-item");
-
-        itens.forEach(item => {
-            const texto = item.dataset.texto;
-
-            if (texto.includes(termo)) {
-                item.style.display = "";
-            } else {
-                item.style.display = "none";
+        function filtrar() {
+            const termo = normalizar(busca.value);
+            let total = 0;
+            for (const item of itens) {
+                const tipo = normalizar(item.dataset.tipo);
+                const descricao = normalizar(item.querySelector(".descricao-atualizacao")?.textContent);
+                const legado = tipo === "movimentacao" ? descricao.match(/movimentacao de (entrada|saida)\b/)?.[1] : null;
+                const corresponde = filtro === "todos" || filtro === tipo || filtro === legado ||
+                    (filtro === "movimentacao" && (tipo === "entrada" || tipo === "saida"));
+                item.hidden = !corresponde || !normalizar(item.dataset.texto).includes(termo);
+                if (!item.hidden) total++;
             }
-        });
-    });
+            vazio.hidden = itens.length === 0 || total > 0;
+            for (const botao of botoes) {
+                const ativo = botao.dataset.tipo === filtro;
+                botao.classList.toggle("active", ativo);
+                botao.setAttribute("aria-pressed", String(ativo));
+            }
+        }
+
+        for (const botao of botoes) {
+            botao.addEventListener("click", () => {
+                filtro = botao.dataset.tipo;
+                filtrar();
+            });
+        }
+        busca.addEventListener("input", filtrar);
+        filtrar();
+    })();
 </script>
-
-

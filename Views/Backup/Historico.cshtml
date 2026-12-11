@@ -1,93 +1,82 @@
-﻿@model List<Estoque.Models.BackupLog>
+@model Estoque.Models.HistoricoBackups
+@{
+    ViewData["Title"] = "Histórico de backups";
+    var filtros = new Dictionary<string, string> { ["busca"] = Model.Busca, ["status"] = Model.Status };
+}
 
-<div class="container-fluid py-4">
-
-    <!-- TÍTULO -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold">📜 Histórico de Backups</h2>
-        <div class="d-flex gap-2">
-            <a asp-action="Index" class="btn btn-secondary shadow-sm">⬅️ Voltar</a>
+<header class="studio-page-heading">
+    <div><h1>Histórico de backups</h1><p>Consulte operações de backup, restaurações e falhas registradas.</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Voltar aos backups</a>
+</header>
+<partial name="_Mensagens" />
+<form asp-action="Historico" method="get" class="studio-panel admin-filter" data-loading-lista>
+    <div class="row g-2 align-items-end">
+        <div class="col-sm">
+            <label for="busca" class="form-label">Buscar registro</label>
+            <input type="search" id="busca" name="busca" value="@Model.Busca" class="form-control" placeholder="Arquivo ou responsável" maxlength="180" />
+        </div>
+        <div class="col-sm-4 col-lg-3">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Todos</option>
+                <option value="Sucesso" selected="@(Model.Status == "Sucesso" ? "selected" : null)">Sucesso</option>
+                <option value="Erro" selected="@(Model.Status == "Erro" ? "selected" : null)">Erro</option>
+            </select>
+        </div>
+        <div class="col-sm-auto d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a asp-action="Historico" class="btn btn-outline-secondary">Limpar</a>
         </div>
     </div>
-
-    <!-- ALERTA SE NÃO HOUVER LOGS -->
-    @if (!Model.Any())
+</form>
+<section class="studio-panel" aria-labelledby="historico-backup">
+    <div class="studio-panel-heading"><h2 id="historico-backup">Registros <span class="studio-count">@Model.Total</span></h2></div>
+    @if (Model.Registros.Count == 0)
     {
-        <div class="alert alert-info">
-            Nenhum backup registrado até o momento.
-        </div>
+        <partial name="_EstadoLista" model='new Estoque.Models.EstadoLista("Nenhum registro corresponde aos filtros.", Url.Action("Historico"), "Limpar filtros")' />
     }
     else
     {
-        <!-- TABELA DE LOGS -->
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-0">
-                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-                    <table class="table table-hover table-striped table-bordered mb-0 align-middle">
-                        <thead class="table-dark sticky-top">
-                            <tr>
-                                <th>Ação</th>
-                                <th>Arquivo</th>
-                                <th>Usuário</th>
-                                <th>Data</th>
-                                <th>Status</th>
-                                <th>Erro</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var log in Model)
-                            {
-                                <tr>
-                                    <td>@log.Acao</td>
-                                    <td>@log.Arquivo</td>
-                                    <td>@log.Usuario</td>
-                                    <td>@log.Data.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td>
-                                        @if (log.Status == "Sucesso")
-                                        {
-                                            <span class="badge bg-success">Sucesso</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger">Erro</span>
-                                        }
-                                    </td>
-                                    <td class="text-truncate" style="max-width: 200px;">@log.MensagemErro</td>
-                                    <td class="d-flex gap-1">
-                                        @* Botão Restaurar *@
-                                        @if (!string.IsNullOrEmpty(log.Arquivo))
-                                        {
-                                            <form method="post" asp-action="RestaurarBackup" style="display:inline;">
-                                                <input type="hidden" name="fileName" value="@log.Arquivo" />
-                                                <button type="submit" class="btn btn-warning btn-sm"
-                                                        onclick="return confirm('Deseja realmente restaurar este backup?');">
-                                                    ♻️ Restaurar
-                                                </button>
-                                            </form>
-
-                                            @* Botão Baixar *@
-                                            <a asp-action="DownloadBackup" asp-route-fileName="@log.Arquivo"
-                                               class="btn btn-info btn-sm" target="_blank">
-                                                ⬇️ Baixar
-                                            </a>
-
-                                            @* Botão Excluir *@
-                                            <form method="post" asp-action="ExcluirBackup" style="display:inline;">
-                                                <input type="hidden" name="fileName" value="@log.Arquivo" />
-                                                <button type="submit" class="btn btn-danger btn-sm"
-                                                        onclick="return confirm('Deseja realmente excluir este backup?');">
-                                                    🗑️ Excluir
-                                                </button>
-                                            </form>
-                                        }
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+        <div class="app-table-scroll" tabindex="0" role="region" aria-label="Histórico de backups">
+            <table class="table table-hover mb-0 admin-table">
+                <thead><tr><th>Operação e arquivo</th><th>Responsável</th><th>Data</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var log in Model.Registros)
+                    {
+                        var acao = log.Acao == "Restore" ? "Restauração" : log.Acao;
+                        <tr>
+                            <td class="admin-primary">
+                                <strong>@acao</strong>
+                                <div class="text-muted small">@log.Arquivo</div>
+                                @if (Model.Arquivos.Contains(log.Arquivo))
+                                {
+                                    <a asp-action="Index" asp-route-arquivo="@log.Arquivo" class="small">Localizar arquivo</a>
+                                }
+                            </td>
+                            <td data-label="Responsável">@log.Usuario</td>
+                            <td data-label="Data"><time class="text-nowrap" datetime="@log.Data.ToString("s")">@log.Data.ToString("dd/MM/yyyy HH:mm")</time></td>
+                            <td data-label="Status">
+                                <span class="studio-status @(log.Status == "Sucesso" ? "studio-status-in" : "studio-status-out")">@log.Status</span>
+                                @if (!string.IsNullOrWhiteSpace(log.MensagemErro))
+                                {
+                                    <details class="backup-erro mt-1">
+                                        <summary class="small">@(log.Status == "Erro" ? "Ver erro" : "Ver observação")</summary>
+                                        <p class="mb-0 mt-1 small text-muted">@log.MensagemErro</p>
+                                    </details>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
+        @if (Model.Paginas > 1)
+        {
+            <nav class="studio-panel-footer d-flex flex-wrap align-items-center gap-3" aria-label="Páginas do histórico">
+                @if (Model.Pagina > 1) { <a asp-action="Historico" asp-all-route-data="filtros" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a> }
+                <span>Página @Model.Pagina de @Model.Paginas</span>
+                @if (Model.Pagina < Model.Paginas) { <a asp-action="Historico" asp-all-route-data="filtros" asp-route-pagina="@(Model.Pagina + 1)">Próxima</a> }
+            </nav>
+        }
     }
-</div>
+</section>
